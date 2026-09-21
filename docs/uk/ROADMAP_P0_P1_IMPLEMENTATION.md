@@ -1,15 +1,17 @@
-# Roadmap OpenAstroLink — immediate execution після v0.2.10.60
+> **2026-09-21:** v0.2.10.61-buildfix4 fresh Windows build і baseline Adaptive Desktop runtime/UI HIL закриті. Наступний P0 більше не build plumbing: physical-device/WebRTC/QHY, Wi-Fi manual-control robustness, Scene AF/auto-exposure та end-to-end Scheduler/Astrometry/Planetary/Mosaic/Polar HIL. Multi-resolution/DPI desktop matrix лишається UI hardening, але не повертає старий compile blocker.
 
-**Snapshot:** 2026-09-14  
+# Roadmap OpenAstroLink — immediate execution після v0.2.10.61
+
+**Snapshot:** 2026-09-21  
 **Master checklist:** `CURRENT_CHECKLIST.md`
 
 Попередній blocker `fresh Windows build` закритий. Точний current Windows x64/MSVC build тепер успішно configure/link з WebRTC, WebRTC runtime staging, правильним ZWO EAF DLL import library і Canon EDSDK, жорстко спареним з AMD64 `EDSDK_64` runtime.
 
 Найближча програма — **runtime/HIL qualification**, а не новий широкий architecture rewrite.
 
-## v0.2.10.60 restricted-sky acceptance
+## v0.2.10.61 restricted-sky acceptance
 
-1. Fresh Windows configure/build `.60`.
+1. Current buildfix4 already includes `.60` functionality in a successful Windows build; next step is real-sky/mount HIL.
 2. Assisted Polar: 3–5 manual-recenter/plate-solve sample на реальному небі.
 3. Фізично внести Alt/Az correction і повторити; error має зменшитися.
 4. Observable Sky: записати два кути та перевірити overlay на Sky Map, включно з north-wrap за можливості.
@@ -18,7 +20,10 @@
 7. Scheduler: дати цілі вийти з region під час FITS/SER; активний acquisition має завершитися до deferral.
 8. Перевірити перехід до іншої due/visible цілі та подальше resume deferred partial work.
 
-## v0.2.10.58-buildfix9 execution order
+## v0.2.10.61-buildfix4 execution order
+
+
+Qualification helper: `scripts/qualify_windows_beta.ps1` фіксує gates 1–4 як JSON/CSV/SER evidence; використовуй `-Mode Registry`, `-Mode QhyHighRate` та `-Mode PreviewMatrix`. Він не замінює physical HIL requirement.
 
 1. Runtime-regression native plugin registry: `oal.canon` і `oal.zwo.eaf` мають load без Win32 error 193.
 2. QHY high-rate HIL: short exposure, `Capture FPS=MAX`, `Preview=60`; capture/record/preview FPS і drops.

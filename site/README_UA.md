@@ -1,3 +1,5 @@
+> **v0.2.10.61-buildfix4 Windows/UI qualification update (2026-09-21):** поточний repository тепер проходить fresh Windows x64 build з Qt 6.10 і Visual Studio 2026/MSVC 19.51 після Qt-discovery, header-contract, ZWO EAF import-ABI та Scheduler link fixes. Перебудований OpenAstroSuite запускається; надані скриншоти класу 1920×1080 підтверджують Adaptive Desktop shell для Devices, Live/Finder, Capture/Solve, Mount & Guide, Focus, Alignment, Scheduler, Operations, OAL Server і Profile. Довгі Context-панелі прокручуються всередині панелі, а головне вікно вміщується на поточному дисплеї. Отже v0.2.10.61-buildfix4 тепер **fresh-Windows-build-qualified і current-display UI-HIL-positive**. Ширша матриця resolution/DPI/persistence та physical-device workflow HIL ще pending. Static regression лишається **91/91 PASS**.
+
 # Site snapshot — v0.2.10.59
 
 Windows x64/MSVC buildfix9 fresh-build qualified з увімкненим WebRTC. Активні libdatachannel runtime staging, ZWO EAF DLL-import linkage, vendor PE-machine validation і Canon `EDSDK_64` import/runtime pair locking. Найближчий runtime gate — load `oal.canon` і `oal.zwo.eaf` із corrected build, далі QHY/WebRTC/Dual-Live HIL.

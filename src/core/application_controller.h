@@ -8,11 +8,14 @@
 #include "algorithms/star_detector.h"
 #include "algorithms/polar_alignment.h"
 #include "algorithms/scheduler.h"
+#include "core/equatorial_frames.h"
 #include "core/interfaces.h"
 #include "core/operation_manager.h"
 #include "core/observatory_controller.h"
 #include "core/settings.h"
 #include <memory>
+#include <optional>
+#include <vector>
 #include <deque>
 #include <QThread>
 

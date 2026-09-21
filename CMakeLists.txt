@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(OpenAstroSuite VERSION 0.2.10.60 LANGUAGES CXX)
+project(OpenAstroSuite VERSION 0.2.10.61 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -97,6 +97,7 @@ if(WIN32 AND NOT CMAKE_CROSSCOMPILING)
         endif()
 
         foreach(_oas_dep_key IN ITEMS
+            OAS_QT_ROOT
             OpenCV_DIR
             LibDataChannel_DIR
             QHYCCD_INCLUDE_DIR QHYCCD_LIBRARY QHYCCD_RUNTIME_DIR QHYCCD_ROOT
@@ -142,21 +143,74 @@ if(NOT CMAKE_CROSSCOMPILING)
     endif()
 
     # A user preset may point at a managed Qt version that has not been
-    # bootstrapped yet (or was removed). Do not let that stale path suppress
-    # discovery of another valid OAL-managed/user Qt installation.
-    if(OAS_QT_ROOT AND NOT EXISTS "${OAS_QT_ROOT}/lib/cmake/Qt6/Qt6Config.cmake")
-        message(STATUS "OAL configured Qt prefix is not present; searching alternatives: ${OAS_QT_ROOT}")
-        set(OAS_QT_ROOT "" CACHE PATH "Host-native Qt prefix" FORCE)
+    # bootstrapped yet (or was removed).  Prefer an explicit/bootstrap-recorded
+    # OAS_QT_ROOT, but never let a stale CMAKE_PREFIX_PATH or Qt6_DIR make the
+    # configure fail with a generic find_package message.
+    function(_oas_qt_prefix_is_complete _prefix _out)
+        set(_ok TRUE)
+        if(NOT _prefix OR NOT EXISTS "${_prefix}/lib/cmake/Qt6/Qt6Config.cmake")
+            set(_ok FALSE)
+        endif()
+        foreach(_mod IN ITEMS Core Gui Network Widgets Concurrent SerialPort WebSockets HttpServer)
+            if(_ok AND NOT EXISTS "${_prefix}/lib/cmake/Qt6${_mod}/Qt6${_mod}Config.cmake")
+                set(_ok FALSE)
+            endif()
+        endforeach()
+        set(${_out} ${_ok} PARENT_SCOPE)
+    endfunction()
+
+    if(OAS_QT_ROOT)
+        file(TO_CMAKE_PATH "${OAS_QT_ROOT}" OAS_QT_ROOT)
+        _oas_qt_prefix_is_complete("${OAS_QT_ROOT}" _oas_qt_root_ok)
+        if(NOT _oas_qt_root_ok)
+            message(STATUS "OAL configured Qt prefix is incomplete/missing; searching alternatives: ${OAS_QT_ROOT}")
+            set(OAS_QT_ROOT "" CACHE PATH "Host-native Qt prefix" FORCE)
+        endif()
+    endif()
+
+    # Older dependency records may not have OAS_QT_ROOT imported.  Read the
+    # dedicated Qt record as a second source before scanning the filesystem.
+    if(WIN32 AND NOT OAS_QT_ROOT)
+        set(_oas_native_qt_record "${CMAKE_SOURCE_DIR}/.oal/native-qt-windows-x64.json")
+        if(EXISTS "${_oas_native_qt_record}")
+            file(READ "${_oas_native_qt_record}" _oas_native_qt_json)
+            string(JSON _oas_qt_record_root ERROR_VARIABLE _oas_qt_record_error
+                GET "${_oas_native_qt_json}" OAS_QT_ROOT)
+            if(_oas_qt_record_error STREQUAL "NOTFOUND" AND _oas_qt_record_root)
+                string(REPLACE "\\" "/" _oas_qt_record_root "${_oas_qt_record_root}")
+                _oas_qt_prefix_is_complete("${_oas_qt_record_root}" _oas_qt_record_ok)
+                if(_oas_qt_record_ok)
+                    set(OAS_QT_ROOT "${_oas_qt_record_root}" CACHE PATH "Host-native Qt prefix" FORCE)
+                endif()
+            endif()
+        endif()
     endif()
 
     if(NOT OAS_QT_ROOT)
         set(_oas_qt_candidates "")
+        # Respect any valid Qt prefix already supplied by a user preset or kit.
+        foreach(_oas_prefix IN LISTS CMAKE_PREFIX_PATH)
+            if(_oas_prefix)
+                file(TO_CMAKE_PATH "${_oas_prefix}" _oas_prefix_cmake)
+                list(APPEND _oas_qt_candidates "${_oas_prefix_cmake}")
+            endif()
+        endforeach()
+        if(DEFINED ENV{OAS_QT_ROOT})
+            file(TO_CMAKE_PATH "$ENV{OAS_QT_ROOT}" _oas_env_qt_root)
+            list(APPEND _oas_qt_candidates "${_oas_env_qt_root}")
+        endif()
+        if(DEFINED ENV{QTDIR})
+            file(TO_CMAKE_PATH "$ENV{QTDIR}" _oas_env_qtdir)
+            list(APPEND _oas_qt_candidates "${_oas_env_qtdir}")
+        endif()
         if(WIN32)
             if(DEFINED ENV{LOCALAPPDATA})
-                file(GLOB _oas_qt_managed LIST_DIRECTORIES true "$ENV{LOCALAPPDATA}/OpenAstroLink/qt/*/msvc2022_64")
+                file(GLOB _oas_qt_managed LIST_DIRECTORIES true "$ENV{LOCALAPPDATA}/OpenAstroLink/qt/*/msvc*_64")
                 list(APPEND _oas_qt_candidates ${_oas_qt_managed})
             endif()
-            file(GLOB _oas_qt_user LIST_DIRECTORIES true "C:/Qt/*/msvc2022_64")
+            # Qt's directory suffix may keep the toolset family name across a
+            # newer Visual Studio installation, so scan all MSVC desktop kits.
+            file(GLOB _oas_qt_user LIST_DIRECTORIES true "C:/Qt/*/msvc*_64")
             list(APPEND _oas_qt_candidates ${_oas_qt_user})
         elseif(APPLE)
             file(GLOB _oas_qt_managed LIST_DIRECTORIES true "$ENV{HOME}/.local/share/openastrolink/qt/*/macos")
@@ -167,20 +221,38 @@ if(NOT CMAKE_CROSSCOMPILING)
             file(GLOB _oas_qt_user LIST_DIRECTORIES true "$ENV{HOME}/Qt/*/gcc_64")
             list(APPEND _oas_qt_candidates ${_oas_qt_managed} ${_oas_qt_user})
         endif()
+        list(REMOVE_DUPLICATES _oas_qt_candidates)
         list(SORT _oas_qt_candidates COMPARE NATURAL ORDER DESCENDING)
         foreach(_oas_qt_candidate IN LISTS _oas_qt_candidates)
-            if(EXISTS "${_oas_qt_candidate}/lib/cmake/Qt6/Qt6Config.cmake" AND
-               EXISTS "${_oas_qt_candidate}/lib/cmake/Qt6HttpServer/Qt6HttpServerConfig.cmake" AND
-               EXISTS "${_oas_qt_candidate}/lib/cmake/Qt6WebSockets/Qt6WebSocketsConfig.cmake" AND
-               EXISTS "${_oas_qt_candidate}/lib/cmake/Qt6SerialPort/Qt6SerialPortConfig.cmake")
+            _oas_qt_prefix_is_complete("${_oas_qt_candidate}" _oas_qt_candidate_ok)
+            if(_oas_qt_candidate_ok)
                 set(OAS_QT_ROOT "${_oas_qt_candidate}" CACHE PATH "Host-native Qt prefix" FORCE)
                 break()
             endif()
         endforeach()
     endif()
-    if(OAS_QT_ROOT AND EXISTS "${OAS_QT_ROOT}/lib/cmake/Qt6/Qt6Config.cmake")
-        list(PREPEND CMAKE_PREFIX_PATH "${OAS_QT_ROOT}")
-        message(STATUS "OAL native Qt prefix: ${OAS_QT_ROOT}")
+
+    if(OAS_QT_ROOT)
+        _oas_qt_prefix_is_complete("${OAS_QT_ROOT}" _oas_qt_root_ok)
+        if(_oas_qt_root_ok)
+            list(PREPEND CMAKE_PREFIX_PATH "${OAS_QT_ROOT}")
+            list(REMOVE_DUPLICATES CMAKE_PREFIX_PATH)
+            set(_oas_qt6_dir "${OAS_QT_ROOT}/lib/cmake/Qt6")
+            if(NOT Qt6_DIR OR NOT EXISTS "${Qt6_DIR}/Qt6Config.cmake")
+                set(Qt6_DIR "${_oas_qt6_dir}" CACHE PATH "Qt6 package directory selected by OpenAstroLink" FORCE)
+            endif()
+            message(STATUS "OAL native Qt prefix: ${OAS_QT_ROOT}")
+            message(STATUS "OAL Qt6 package: ${Qt6_DIR}")
+        endif()
+    endif()
+
+    if(WIN32 AND NOT OAS_QT_ROOT)
+        message(FATAL_ERROR
+            "A complete native Qt >= 6.4 installation was not found. "
+            "The configured CMAKE_PREFIX_PATH='${CMAKE_PREFIX_PATH}' does not contain a usable Qt6Config.cmake.\n"
+            "Expected modules: Core, Gui, Network, Widgets, Concurrent, SerialPort, WebSockets, HttpServer.\n"
+            "Run scripts/bootstrap_native_dependencies.cmd to rediscover/install Qt, or set OAS_QT_ROOT/Qt6_DIR explicitly.\n"
+            "Quick check: dir C:\\Qt\\*\\msvc*_64\\lib\\cmake\\Qt6\\Qt6Config.cmake")
     endif()
 
     if(NOT OAS_VENDOR_SDK_ROOT)
@@ -573,6 +645,93 @@ function(oal_windows_pe_machine dll_path out_machine out_valid)
     set(${out_valid} TRUE PARENT_SCOPE)
 endfunction()
 
+# Inspect a COFF .lib/import library with the MSVC linker/dumpbin and report
+# the machine type of its members.  Unlike DLL PE inspection, .lib files are
+# COFF archives and their architecture cannot be inferred from the path or file
+# name.  This catches vendor SDK layouts where an x86 EAF_focuser.lib is stored
+# in a plausible Release/x64-looking directory.
+function(oal_windows_coff_library_machine lib_path out_machine out_valid)
+    if(NOT WIN32 OR NOT EXISTS "${lib_path}")
+        set(${out_machine} "missing" PARENT_SCOPE)
+        set(${out_valid} FALSE PARENT_SCOPE)
+        return()
+    endif()
+
+    set(_oal_dump_tool "")
+    set(_oal_dump_args)
+    if(CMAKE_LINKER AND EXISTS "${CMAKE_LINKER}")
+        # link.exe supports the DUMP mode and is guaranteed to match the active
+        # MSVC toolchain when configuring a native Windows build.
+        set(_oal_dump_tool "${CMAKE_LINKER}")
+        set(_oal_dump_args /dump /headers "${lib_path}")
+    else()
+        find_program(_oal_dumpbin_exe NAMES dumpbin dumpbin.exe)
+        if(_oal_dumpbin_exe)
+            set(_oal_dump_tool "${_oal_dumpbin_exe}")
+            set(_oal_dump_args /headers "${lib_path}")
+        endif()
+    endif()
+
+    if(NOT _oal_dump_tool)
+        set(${out_machine} "unknown-no-dump-tool" PARENT_SCOPE)
+        set(${out_valid} FALSE PARENT_SCOPE)
+        return()
+    endif()
+
+    execute_process(
+        COMMAND "${_oal_dump_tool}" ${_oal_dump_args}
+        RESULT_VARIABLE _oal_dump_rc
+        OUTPUT_VARIABLE _oal_dump_out
+        ERROR_VARIABLE _oal_dump_err
+        OUTPUT_STRIP_TRAILING_WHITESPACE
+        ERROR_STRIP_TRAILING_WHITESPACE)
+    set(_oal_dump_text "${_oal_dump_out}\n${_oal_dump_err}")
+    string(TOLOWER "${_oal_dump_text}" _oal_dump_lower)
+
+    set(_oal_has_amd64 FALSE)
+    set(_oal_has_i386 FALSE)
+    set(_oal_has_arm64 FALSE)
+    if(_oal_dump_lower MATCHES "8664[ \\t]+machine[ \\t]+\\(x64\\)" OR
+       _oal_dump_lower MATCHES "machine[ \\t]+\\(x64\\)")
+        set(_oal_has_amd64 TRUE)
+    endif()
+    if(_oal_dump_lower MATCHES "(^|[^0-9a-f])14c[ \\t]+machine[ \\t]+\\(x86\\)" OR
+       _oal_dump_lower MATCHES "machine[ \\t]+\\(x86\\)")
+        set(_oal_has_i386 TRUE)
+    endif()
+    if(_oal_dump_lower MATCHES "aa64[ \\t]+machine[ \\t]+\\(arm64\\)" OR
+       _oal_dump_lower MATCHES "machine[ \\t]+\\(arm64\\)")
+        set(_oal_has_arm64 TRUE)
+    endif()
+
+    set(_oal_machine_count 0)
+    foreach(_oal_found IN ITEMS _oal_has_amd64 _oal_has_i386 _oal_has_arm64)
+        if(${_oal_found})
+            math(EXPR _oal_machine_count "${_oal_machine_count} + 1")
+        endif()
+    endforeach()
+
+    if(_oal_machine_count GREATER 1)
+        set(_oal_lib_machine "MIXED")
+        set(_oal_lib_valid TRUE)
+    elseif(_oal_has_amd64)
+        set(_oal_lib_machine "AMD64")
+        set(_oal_lib_valid TRUE)
+    elseif(_oal_has_i386)
+        set(_oal_lib_machine "I386")
+        set(_oal_lib_valid TRUE)
+    elseif(_oal_has_arm64)
+        set(_oal_lib_machine "ARM64")
+        set(_oal_lib_valid TRUE)
+    else()
+        set(_oal_lib_machine "unknown-dump-output")
+        set(_oal_lib_valid FALSE)
+    endif()
+
+    set(${out_machine} "${_oal_lib_machine}" PARENT_SCOPE)
+    set(${out_valid} ${_oal_lib_valid} PARENT_SCOPE)
+endfunction()
+
 function(oal_expected_windows_pe_machine out_machine)
     string(TOLOWER "${CMAKE_SYSTEM_PROCESSOR}" _oal_system_processor_lower)
     if(CMAKE_SIZEOF_VOID_P EQUAL 8 AND _oal_system_processor_lower MATCHES "^(amd64|x86_64|x64)$")
@@ -834,43 +993,107 @@ if(OAS_ENABLE_NATIVE_ZWO_EAF)
             PATH_SUFFIXES ${_oas_zwo_eaf_suffixes} REQUIRED)
     endif()
     if(WIN32)
+        oal_expected_windows_pe_machine(_oas_zwo_eaf_expected_machine)
         get_filename_component(_oas_zwo_eaf_lib_name "${ZWO_EAF_LIBRARY}" NAME)
         string(TOLOWER "${_oas_zwo_eaf_lib_name}" _oas_zwo_eaf_lib_name_lower)
+        oal_windows_coff_library_machine("${ZWO_EAF_LIBRARY}" _oas_zwo_eaf_lib_machine _oas_zwo_eaf_lib_valid)
+
+        set(_oas_zwo_eaf_needs_recovery FALSE)
         if(_oas_zwo_eaf_lib_name_lower MATCHES "(^|[-_])static([-. _]|$)")
-            # Recover from older bootstrap records that selected the static
-            # archive.  The OAL EAF driver needs the DLL import library.
-            unset(_oas_zwo_eaf_import_library CACHE)
-            find_file(_oas_zwo_eaf_import_library
-                NAMES EAF_focuser.lib EAFFocuser.lib
-                HINTS
-                    "${ZWO_EAF_ROOT}"
-                    "${OAS_VENDOR_SDK_ROOT}/zwo/eaf"
-                    "C:/SDK/ZWO/EAF"
-                    "C:/SDK/ZWO/EAF SDK"
-                    ENV ZWO_EAF_ROOT
-                PATH_SUFFIXES
-                    lib lib/x64 x64 Win64
-                    lib/Windows/x64 lib/Windows/x64/Release
-                    Windows/x64 Windows/x64/Release
-                NO_DEFAULT_PATH)
+            set(_oas_zwo_eaf_needs_recovery TRUE)
+            set(_oas_zwo_eaf_recovery_reason "static archive")
+        elseif(_oas_zwo_eaf_expected_machine AND _oas_zwo_eaf_lib_valid AND
+               NOT "${_oas_zwo_eaf_lib_machine}" STREQUAL "${_oas_zwo_eaf_expected_machine}")
+            set(_oas_zwo_eaf_needs_recovery TRUE)
+            set(_oas_zwo_eaf_recovery_reason "${_oas_zwo_eaf_lib_machine} import library for ${_oas_zwo_eaf_expected_machine} target")
+        endif()
+
+        if(_oas_zwo_eaf_needs_recovery)
+            # Older bootstrap records can contain an x86 EAF_focuser.lib even
+            # when the paired runtime DLL is AMD64. Search all plausible SDK
+            # roots and accept only an import library whose COFF machine matches
+            # the active target. Folder names such as Release are not evidence
+            # of architecture.
+            set(_oas_zwo_eaf_candidate_roots
+                "${ZWO_EAF_ROOT}"
+                "${OAS_VENDOR_SDK_ROOT}/zwo/eaf"
+                "C:/SDK/ZWO/EAF"
+                "C:/SDK/ZWO/EAF SDK")
+            if(DEFINED ENV{ZWO_EAF_ROOT} AND NOT "$ENV{ZWO_EAF_ROOT}" STREQUAL "")
+                list(APPEND _oas_zwo_eaf_candidate_roots "$ENV{ZWO_EAF_ROOT}")
+            endif()
+            get_filename_component(_oas_zwo_eaf_current_dir "${ZWO_EAF_LIBRARY}" DIRECTORY)
+            list(APPEND _oas_zwo_eaf_candidate_roots "${_oas_zwo_eaf_current_dir}")
+            list(REMOVE_DUPLICATES _oas_zwo_eaf_candidate_roots)
+
+            set(_oas_zwo_eaf_candidates)
+            foreach(_oas_zwo_eaf_root IN LISTS _oas_zwo_eaf_candidate_roots)
+                if(_oas_zwo_eaf_root AND IS_DIRECTORY "${_oas_zwo_eaf_root}")
+                    file(GLOB_RECURSE _oas_zwo_eaf_root_candidates CONFIGURE_DEPENDS
+                        "${_oas_zwo_eaf_root}/EAF_focuser.lib"
+                        "${_oas_zwo_eaf_root}/EAFFocuser.lib")
+                    list(APPEND _oas_zwo_eaf_candidates ${_oas_zwo_eaf_root_candidates})
+                endif()
+            endforeach()
+            list(REMOVE_DUPLICATES _oas_zwo_eaf_candidates)
+
+            set(_oas_zwo_eaf_import_library "")
+            set(_oas_zwo_eaf_import_runtime "")
+            # Prefer candidates that already live beside a same-architecture
+            # runtime DLL, then fall back to any machine-correct import library.
+            foreach(_oas_zwo_eaf_candidate IN LISTS _oas_zwo_eaf_candidates)
+                get_filename_component(_oas_zwo_eaf_candidate_name "${_oas_zwo_eaf_candidate}" NAME)
+                string(TOLOWER "${_oas_zwo_eaf_candidate_name}" _oas_zwo_eaf_candidate_name_lower)
+                if(_oas_zwo_eaf_candidate_name_lower MATCHES "(^|[-_])static([-. _]|$)")
+                    continue()
+                endif()
+                oal_windows_coff_library_machine("${_oas_zwo_eaf_candidate}" _oas_zwo_eaf_candidate_machine _oas_zwo_eaf_candidate_valid)
+                if(NOT _oas_zwo_eaf_candidate_valid OR
+                   (_oas_zwo_eaf_expected_machine AND NOT "${_oas_zwo_eaf_candidate_machine}" STREQUAL "${_oas_zwo_eaf_expected_machine}"))
+                    continue()
+                endif()
+
+                get_filename_component(_oas_zwo_eaf_candidate_dir "${_oas_zwo_eaf_candidate}" DIRECTORY)
+                set(_oas_zwo_eaf_candidate_runtime "")
+                foreach(_oas_zwo_eaf_runtime_name IN ITEMS EAF_focuser.dll EAFFocuser.dll)
+                    if(EXISTS "${_oas_zwo_eaf_candidate_dir}/${_oas_zwo_eaf_runtime_name}")
+                        oal_windows_pe_machine("${_oas_zwo_eaf_candidate_dir}/${_oas_zwo_eaf_runtime_name}" _oas_zwo_eaf_runtime_machine _oas_zwo_eaf_runtime_valid)
+                        if(_oas_zwo_eaf_runtime_valid AND
+                           (NOT _oas_zwo_eaf_expected_machine OR "${_oas_zwo_eaf_runtime_machine}" STREQUAL "${_oas_zwo_eaf_expected_machine}"))
+                            set(_oas_zwo_eaf_candidate_runtime "${_oas_zwo_eaf_candidate_dir}")
+                            break()
+                        endif()
+                    endif()
+                endforeach()
+
+                if(_oas_zwo_eaf_candidate_runtime)
+                    set(_oas_zwo_eaf_import_library "${_oas_zwo_eaf_candidate}")
+                    set(_oas_zwo_eaf_import_runtime "${_oas_zwo_eaf_candidate_runtime}")
+                    break()
+                elseif(NOT _oas_zwo_eaf_import_library)
+                    set(_oas_zwo_eaf_import_library "${_oas_zwo_eaf_candidate}")
+                endif()
+            endforeach()
+
             if(_oas_zwo_eaf_import_library)
                 set(ZWO_EAF_LIBRARY "${_oas_zwo_eaf_import_library}" CACHE FILEPATH
                     "Exact ZWO EAF SDK import library path" FORCE)
-                get_filename_component(_oas_zwo_eaf_import_dir "${_oas_zwo_eaf_import_library}" DIRECTORY)
-                foreach(_oas_zwo_eaf_runtime_name IN ITEMS EAF_focuser.dll EAFFocuser.dll)
-                    if(EXISTS "${_oas_zwo_eaf_import_dir}/${_oas_zwo_eaf_runtime_name}")
-                        set(ZWO_EAF_RUNTIME_DIR "${_oas_zwo_eaf_import_dir}" CACHE PATH
-                            "ZWO EAF runtime directory paired with import library" FORCE)
-                        break()
-                    endif()
-                endforeach()
-                message(STATUS "ZWO EAF: replaced static archive with DLL import library: ${ZWO_EAF_LIBRARY}")
+                if(_oas_zwo_eaf_import_runtime)
+                    set(ZWO_EAF_RUNTIME_DIR "${_oas_zwo_eaf_import_runtime}" CACHE PATH
+                        "ZWO EAF runtime directory paired with import library" FORCE)
+                endif()
+                message(STATUS
+                    "ZWO EAF: replaced ${_oas_zwo_eaf_recovery_reason} with ${_oas_zwo_eaf_expected_machine} DLL import library: ${ZWO_EAF_LIBRARY}")
             else()
                 message(FATAL_ERROR
-                    "ZWO EAF Windows library '${ZWO_EAF_LIBRARY}' is a static archive. "
-                    "Use the SDK DLL import library (normally EAF_focuser.lib) and set "
-                    "ZWO_EAF_RUNTIME_DIR to the directory containing EAF_focuser.dll.")
+                    "ZWO EAF Windows library '${ZWO_EAF_LIBRARY}' is ${_oas_zwo_eaf_recovery_reason}, and no ${_oas_zwo_eaf_expected_machine} DLL import library was found. "
+                    "Use the SDK import library matching the target architecture (normally .../Windows/x64/Release/EAF_focuser.lib for AMD64).")
             endif()
+        elseif(_oas_zwo_eaf_lib_valid)
+            message(STATUS "ZWO EAF: verified import-library machine ${_oas_zwo_eaf_lib_machine}: ${ZWO_EAF_LIBRARY}")
+        else()
+            message(WARNING
+                "ZWO EAF: could not inspect import-library machine for '${ZWO_EAF_LIBRARY}'. The linker will provide the final ABI check.")
         endif()
     endif()
     add_library(oal_driver_zwo_eaf SHARED drivers/zwo_eaf/oal_driver_zwo_eaf.cpp)
@@ -882,7 +1105,6 @@ if(OAS_ENABLE_NATIVE_ZWO_EAF)
     install(FILES drivers/zwo_eaf/oal_driver_zwo_eaf.manifest.json DESTINATION lib/openastrolink/drivers)
     oal_stage_windows_runtime("${ZWO_EAF_RUNTIME_DIR}" "ZWO EAF")
 endif()
-
 
 if(OAS_ENABLE_NATIVE_CANON)
     if(OAS_CANON_TRANSPORT_RESOLVED STREQUAL "EDSDK")

@@ -1,6 +1,10 @@
-> **v0.2.10.60 — checkpoint для роботи з обмеженою ділянкою неба (2026-09-14):** додано Assisted Polar Alignment за кількома ручними доведеннями/plate solve у локальній Alt/Az системі з оцінкою поправок по висоті й азимуту, RMS, розносу точок та confidence. Observable Sky Region зберігає двокутову Alt/Az-зону, показує її на Sky Map, може блокувати автоматичний GOTO поза нею та переносити Scheduler на іншу доступну ціль лише на межі завершеного exposure/SER. Ручний джойстик лишається доступним. Функції source/static-qualified; fresh Windows build та real-sky/mount HIL ще потрібні. Frozen mount geometry v9 не змінювалася.
+> **v0.2.10.61-buildfix4 Windows/UI qualification update (2026-09-21):** поточний repository тепер проходить fresh Windows x64 build з Qt 6.10 і Visual Studio 2026/MSVC 19.51 після Qt-discovery, header-contract, ZWO EAF import-ABI та Scheduler link fixes. Перебудований OpenAstroSuite запускається; надані скриншоти класу 1920×1080 підтверджують Adaptive Desktop shell для Devices, Live/Finder, Capture/Solve, Mount & Guide, Focus, Alignment, Scheduler, Operations, OAL Server і Profile. Довгі Context-панелі прокручуються всередині панелі, а головне вікно вміщується на поточному дисплеї. Отже v0.2.10.61-buildfix4 тепер **fresh-Windows-build-qualified і current-display UI-HIL-positive**. Ширша матриця resolution/DPI/persistence та physical-device workflow HIL ще pending. Static regression лишається **91/91 PASS**.
 
-> **Night Vision HIL update (2026-09-10):** v0.2.10.59 Night Vision / Strict Night Mode і black→red mono Live View Windows HIL-positive. Capture/solve image лишається у вихідній палітрі. Pending: restart persistence, true-colour UVC protection і RAW/Bayer Debayer gating. Остання повністю задокументована fresh-clean Windows build-qualified база: v0.2.10.58-buildfix9.
+> **v0.2.10.61 adaptive desktop source checkpoint (2026-09-15):** desktop Qt Widgets GUI перебудовано як Navigation | Main workspace | Context inspector. Довгі workflow-панелі прокручуються, Context/Navigation/Log можна ховати, Log став dockable, Compact і Workspace-only зберігаються, а старі завеликі minimum sizes preview прибрані. Змінюється лише presentation layer; v0.2.10.60 Assisted Polar/Observable Sky, Night Vision, WebRTC/high-rate capture і frozen mount geometry v9 не змінені. Fresh Windows build 2026-09-21 успішний; current-display Adaptive Desktop UI HIL позитивний. Multi-resolution/DPI/persistence matrix ще потрібна.
+
+> **v0.2.10.60 — checkpoint для роботи з обмеженою ділянкою неба (2026-09-14):** додано Assisted Polar Alignment за кількома ручними доведеннями/plate solve у локальній Alt/Az системі з оцінкою поправок по висоті й азимуту, RMS, розносу точок та confidence. Observable Sky Region зберігає двокутову Alt/Az-зону, показує її на Sky Map, може блокувати автоматичний GOTO поза нею та переносити Scheduler на іншу доступну ціль лише на межі завершеного exposure/SER. Ручний джойстик лишається доступним. Функції входять до успішно зібраного дерева v0.2.10.61-buildfix4; real-sky/mount HIL ще потрібен. Frozen mount geometry v9 не змінювалася.
+
+> **Night Vision HIL update (2026-09-10):** v0.2.10.59 Night Vision / Strict Night Mode і black→red mono Live View Windows HIL-positive. Capture/solve image лишається у вихідній палітрі. Pending: restart persistence, true-colour UVC protection і RAW/Bayer Debayer gating. Поточна fresh Windows build-qualified база: v0.2.10.61-buildfix4 (2026-09-21).
 
 ## v0.2.10.58-buildfix9 — Windows build-qualified WebRTC checkpoint
 
@@ -123,7 +127,7 @@ Qt/OpenCV/QHY/ZWO автоматизовані там, де є детермін�
 - Native QHY і ZWO ASI live paths приймають hardware ROI. ZWO ASI реалізований, але HIL на реальному залізі ще не виконаний.
 - Durable restart scheduler, weather/roof safety, meridian-flip recovery та thermal focus compensation під час експозиції лишаються roadmap OAL 1.0.
 
-**Поточний checkpoint: v0.2.10.59 — Night Vision/Strict Night core visual HIL ✅; persistence/UVC/RAW gating ще pending. Остання fully logged fresh-clean Windows build-qualified база: v0.2.10.58-buildfix9.**
+**Поточний checkpoint: v0.2.10.61-buildfix4 — fresh Windows build ✅, Adaptive Desktop current-display UI HIL ✅, Night Vision/Strict Night HIL ✅. Multi-resolution/DPI/persistence та physical-device workflow HIL ще pending.**
 
 ## v0.2.10.46 — ObservationPlan та supervised DSO executor
 

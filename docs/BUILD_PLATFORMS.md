@@ -1,6 +1,6 @@
 ## Current qualification — v0.2.10.53
 
-> Current synchronized snapshot: **v0.2.10.58-buildfix9 (2026-09-09)**. See `STATUS.md`, `CURRENT_CHECKLIST.md` and `RELEASE_0.2.10.58.md` for current qualification boundaries.
+> Current synchronized snapshot: **v0.2.10.61-buildfix4 (2026-09-21)**. Fresh Windows x64 build and baseline Adaptive Desktop UI HIL are positive; physical-device/restricted-sky workflow HIL remains pending where noted. See `STATUS.md`, `CURRENT_CHECKLIST.md` and `RELEASE_0.2.10.61.md`.
 
 
 | Target | Build status | Notes |
@@ -17,6 +17,18 @@ Native drivers are the default everywhere. INDI is opt-in only. Raw `cmake --pre
 
 Native Windows presets use the Ninja generator with `CMAKE_CXX_COMPILER=cl.exe`. This keeps the proven MSVC/Ninja build path while preventing Strawberry/MinGW `c++.exe` from being selected, and it does not require CMake to discover a registered Visual Studio instance. Raw `cmake --preset my-windows-observatory` must run in an x64 MSVC Developer Command Prompt; `scripts/build_windows.ps1` loads `vcvars64` automatically. After `scripts/bootstrap_native_dependencies.cmd`, native configure also auto-imports `.oal/native-deps-windows-x64.json`, so WebRTC/vcpkg dependency roots are available to the raw preset path as well. Native Windows build directories use `*-msvc-ninja` names to avoid stale GNU-Ninja and failed VS-generator cache collisions. Windows-hosted Raspberry Pi cross presets remain GNU/Ninja because they intentionally target Linux ARM.
 
+
+### Qt discovery recovery on Windows
+
+OpenAstroLink does not rely on Qt Creator keeping `CMAKE_PREFIX_PATH` populated. On native Windows configure it now resolves Qt in this order: explicit/bootstrap-recorded `OAS_QT_ROOT`, `.oal/native-qt-windows-x64.json`, valid prefixes already present in `CMAKE_PREFIX_PATH`, `OAS_QT_ROOT`/`QTDIR` environment variables, the per-user OpenAstroLink Qt cache, and finally installed `C:/Qt/*/msvc*_64` desktop kits. A candidate is accepted only when `Qt6Config.cmake` and the Core/Gui/Network/Widgets/Concurrent/SerialPort/WebSockets/HttpServer module configs are present; `Qt6_DIR` is then set explicitly. This also makes a Qt Creator kit that accidentally passes `-DCMAKE_PREFIX_PATH:PATH=` recover automatically when a complete Qt installation exists.
+
+If no complete kit is found, run:
+
+```bat
+scripts\bootstrap_native_dependencies.cmd
+```
+
+The configure error then reports the expected `Qt6Config.cmake` location instead of the generic `FindQt6.cmake` message.
 # Build platforms — v0.2.10.53
 
 English is canonical; Ukrainian mirror: `docs/uk/BUILD_PLATFORMS.md`.

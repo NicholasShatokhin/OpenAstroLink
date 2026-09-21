@@ -1,3 +1,8 @@
+
+## Adaptive desktop layout (v0.2.10.61)
+
+Use the left Navigation list to choose the workflow, the center toolbar to select Imaging / Dual Live / Sky Map, and the right Context panel for controls. Context, Navigation and Log can be hidden independently. `Compact` narrows side panels without shrinking fonts. `Workspace only` (`Ctrl+Shift+Space`) temporarily gives almost the full window to the center view. Long control pages scroll vertically rather than forcing the whole application outside the screen. Layout state is restored after restart.
+
 # OpenAstroLink user and astronomer guide
 
 > Current project status: supervised development/Beta qualification. This guide explains the intended operating model and the parts already available; check `CURRENT_CHECKLIST.md` for exact HIL status before relying on a workflow.

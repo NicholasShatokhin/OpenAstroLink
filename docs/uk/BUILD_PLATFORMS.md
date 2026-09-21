@@ -1,6 +1,6 @@
 ## Поточна build-кваліфікація — v0.2.10.58-buildfix9
 
-> Поточний synchronized snapshot: **v0.2.10.58-buildfix9 (2026-09-09)**. Див. `STATUS.md`, `CURRENT_CHECKLIST.md` та `RELEASE_0.2.10.58.md` щодо current qualification boundaries.
+> Поточний synchronized snapshot: **v0.2.10.61-buildfix4 (2026-09-21)**. Fresh Windows x64 build і базовий Adaptive Desktop UI HIL позитивні; physical-device/restricted-sky workflow HIL лишається pending там, де це зазначено. Див. `STATUS.md`, `CURRENT_CHECKLIST.md` та `RELEASE_0.2.10.61.md`.
 
 
 | Target | Build status | Примітка |
@@ -17,6 +17,18 @@ Native drivers — default. INDI — тільки opt-in. Сирий `cmake --pr
 
 Нативні Windows presets використовують generator Ninja з явним `CMAKE_CXX_COMPILER=cl.exe`. Так зберігається перевірений MSVC/Ninja шлях, Strawberry/MinGW `c++.exe` не може бути обраний, а CMake не мусить знаходити зареєстрований Visual Studio instance. Сирий `cmake --preset my-windows-observatory` запускайте з x64 MSVC Developer Command Prompt; `scripts/build_windows.ps1` сам завантажує `vcvars64`. Після `scripts/bootstrap_native_dependencies.cmd` native configure також автоматично читає `.oal/native-deps-windows-x64.json`, тому WebRTC/vcpkg dependency roots доступні і для прямого preset configure. Нативні Windows build directories мають суфікс `*-msvc-ninja`, щоб не змішувати старий GNU-Ninja та невдалий VS-generator cache. Windows-hosted Raspberry Pi cross presets лишаються GNU/Ninja, бо вони навмисно збирають Linux ARM.
 
+
+### Відновлення пошуку Qt у Windows
+
+OpenAstroLink більше не залежить від того, чи Qt Creator коректно заповнив `CMAKE_PREFIX_PATH`. Під час native Windows configure Qt шукається в такому порядку: явний/записаний bootstrap-ом `OAS_QT_ROOT`, `.oal/native-qt-windows-x64.json`, коректні prefixes з `CMAKE_PREFIX_PATH`, змінні середовища `OAS_QT_ROOT`/`QTDIR`, per-user кеш OpenAstroLink і, нарешті, встановлені desktop kits `C:/Qt/*/msvc*_64`. Prefix приймається лише якщо присутні `Qt6Config.cmake` та конфіги Core/Gui/Network/Widgets/Concurrent/SerialPort/WebSockets/HttpServer; після цього `Qt6_DIR` задається явно. Тому навіть Qt Creator kit, який помилково передав `-DCMAKE_PREFIX_PATH:PATH=`, може автоматично відновитися, якщо повна установка Qt фізично є на диску.
+
+Якщо повного kit немає, запустіть:
+
+```bat
+scripts\bootstrap_native_dependencies.cmd
+```
+
+Після цього configure видає конкретну діагностику щодо `Qt6Config.cmake`, а не загальну помилку `FindQt6.cmake`.
 # Платформи збірки — v0.2.10.53
 
 ## Підтримувані observatory hosts

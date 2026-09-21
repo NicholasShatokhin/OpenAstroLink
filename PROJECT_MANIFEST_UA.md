@@ -1,14 +1,18 @@
+> **v0.2.10.61-buildfix4 Windows/UI qualification update (2026-09-21):** поточний repository тепер проходить fresh Windows x64 build з Qt 6.10 і Visual Studio 2026/MSVC 19.51 після Qt-discovery, header-contract, ZWO EAF import-ABI та Scheduler link fixes. Перебудований OpenAstroSuite запускається; надані скриншоти класу 1920×1080 підтверджують Adaptive Desktop shell для Devices, Live/Finder, Capture/Solve, Mount & Guide, Focus, Alignment, Scheduler, Operations, OAL Server і Profile. Довгі Context-панелі прокручуються всередині панелі, а головне вікно вміщується на поточному дисплеї. Отже v0.2.10.61-buildfix4 тепер **fresh-Windows-build-qualified і current-display UI-HIL-positive**. Ширша матриця resolution/DPI/persistence та physical-device workflow HIL ще pending. Static regression лишається **91/91 PASS**.
+
+> **Windows buildfix3 (2026-09-18):** current `.61` Windows configure зелений на Qt 6.10 / Visual Studio 2026. Останній зафіксований build blocker — I386 ZWO EAF import library у staged AMD64 SDK; CMake/bootstrap тепер перевіряють фактичний COFF machine `.lib` і відновлюють AMD64 import library. Static matrix на тому checkpoint: 90/90 PASS; наступний v0.2.10.61-buildfix4 Windows build успішний 2026-09-21.
+
 > **Night Vision HIL update (2026-09-10):** v0.2.10.59 Night Vision / Strict Night Mode і black→red mono Live View Windows HIL-positive. Capture/solve image лишається у вихідній палітрі. Pending: restart persistence, true-colour UVC protection і RAW/Bayer Debayer gating. Остання повністю задокументована fresh-clean Windows build-qualified база: v0.2.10.58-buildfix9.
 
-## v0.2.10.60
+## v0.2.10.61
 
-- Версія core/source: `0.2.10.60`; дата snapshot: `2026-09-14`.
+- Версія core/source: `0.2.10.61`; дата snapshot: `2026-09-21`.
 - Додано Assisted Polar Alignment за ручними доведеннями або свіжими plate solve. Fit визначається як найкращий 3-D поворот у локальній горизонтальній системі та повертає поправки полярної осі по Alt/Az, RMS, кутовий рознос sample і confidence.
 - Додано persisted `TelescopeProfile.observableSky`: двокутову локальну Alt/Az-зону з підтримкою переходу через північ, overlay на Sky Map, optional eligibility для automated GOTO та Scheduler visibility deferral.
 - Scheduler переходить на іншу ціль лише на межі завершеного exposure/SER; активна science acquisition не переривається лише через вихід цілі із видимої області.
 - Ручний джойстик доступний і поза Observable Sky для калібрування/відновлення; raw-axis/mechanical safety лишається окремим hard guard.
 - Нові API endpoints відкривають Assisted Polar sample/estimate і Observable Sky corner/clear для remote clients.
-- Qualification: source/static-qualified; fresh Windows build і real-sky/mount HIL pending. Остання повністю залогована clean Windows build — `v0.2.10.58-buildfix9`; Night Vision `.59` Windows runtime/HIL-positive.
+- Qualification: compile/build-qualified через v0.2.10.61-buildfix4; real-sky/mount HIL pending. Поточний clean Windows build-qualified checkpoint — `v0.2.10.61-buildfix4` (2026-09-21); Night Vision `.59` лишається Windows runtime/HIL-positive.
 - Frozen direct-MC mount geometry v9 не змінювалася.
 
 ## v0.2.10.59
@@ -81,7 +85,7 @@
 - `scripts/build_windows.ps1` сам завантажує `vcvars64` і знаходить Ninja у `PATH` або в Visual Studio CMake tools. Сирий preset запускайте з x64 MSVC Developer Command Prompt.
 - Windows-hosted Raspberry Pi cross presets залишаються GNU/Ninja і не змінювались.
 
-# Маніфест проєкту — OpenAstroSuite / OpenAstroLink v0.2.10.60
+# Маніфест проєкту — OpenAstroSuite / OpenAstroLink v0.2.10.61
 
 ## v0.2.10.49
 
@@ -493,4 +497,14 @@ Hard-recovery Canon повинен ініціалізувати EDSDK на до�
 - Відсутній/застарілий `OAS_QT_ROOT` більше не блокує пошук іншого валідного managed/user Qt.
 - Linux example/user presets більше не hard-code-ять ще не встановлений Qt prefix і використовують relocatable sibling `CANON_EDSDK_ROOT=${sourceDir}/../edsdk` замість shell `~` paths.
 - CMake error для Jammy Qt тепер прямо вказує команду автоматичного bootstrap і пояснює, що встановлення додаткових Jammy Qt 6.2.4 dev packages не може дати Qt HttpServer/Qt >= 6.4.
-- Геометрія/керування mount v9 не змінювались.
+- Геометрія/керування mount v9 не змінювались.## v0.2.10.61
+
+- Core/source version: `0.2.10.61`; snapshot date: `2026-09-21`.
+- Desktop Qt Widgets GUI перебудовано як Navigation | Main workspace | Context inspector.
+- Усі довгі workflow-панелі працюють через scrollable Context pages; preview minimums більше не розтягують головне вікно.
+- Navigation, Context і dockable Log можна ховати; додано Compact та Workspace-only (`Ctrl+Shift+Space`).
+- Geometry, splitter, dock/panel visibility, current context/workspace і layout mode зберігаються через QSettings.
+- Node/API/capture/WebRTC/Scheduler semantics та frozen mount geometry v9 не змінювалися.
+- Qualification: 91/91 static regression scripts PASS; fresh Windows build PASS; current-display Adaptive Desktop UI HIL PASS; multi-resolution/DPI/persistence matrix pending.
+
+

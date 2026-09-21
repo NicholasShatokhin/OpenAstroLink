@@ -1,6 +1,8 @@
-# Індекс документації — OpenAstroLink v0.2.10.60
+# Індекс документації — OpenAstroLink v0.2.10.61
 
-> Поточний synchronized snapshot: **v0.2.10.60 (2026-09-14)**.
+- `ADAPTIVE_DESKTOP_LAYOUT.md` — desktop-архітектура Navigation / Workspace / Context, Compact/Workspace-only та UI HIL matrix.
+- `RELEASE_0.2.10.61.md` — поточний adaptive-desktop source checkpoint.
+> Поточний synchronized snapshot: **v0.2.10.61-buildfix3 (2026-09-18)**.
 
 English documents — canonical. Українські mirrors знаходяться у `docs/uk/`.
 
@@ -9,7 +11,7 @@ English documents — canonical. Українські mirrors знаходять
 - `../../CURRENT_STATUS_UA.md` — frozen current qualification state.
 - `../../START_HERE_UA.md` — коротка точка входу.
 - `CURRENT_CHECKLIST.md` — повний актуальний master checklist і Beta blockers.
-- `RELEASE_0.2.10.60.md` — current release/development checkpoint.
+- `RELEASE_0.2.10.61.md` — current release/development checkpoint.
 - `ASSISTED_POLAR_ALIGNMENT.md` — restricted-sky polar alignment через manual recenter/plate solve.
 - `OBSERVABLE_SKY_REGION.md` — calibrated visible-sky region та policy для Scheduler/GOTO.
 - `NEW_CHAT_HANDOFF.md` — детальний continuation context.
@@ -64,13 +66,14 @@ English documents — canonical. Українські mirrors знаходять
 - `RPI_NODE.md`
 - `RPI_FIRST_HARDWARE.md`
 - `BUILD_PLATFORMS.md`
+- `BUILD_WINDOWS_ZWO_EAF_ABI.md` — Windows COFF-machine validation і recovery для ZWO EAF import libraries.
 
 ## History
 
 - `CONSOLIDATION_NOTES.md`
-- `RELEASE_0.2.10.50.md` … `RELEASE_0.2.10.59.md`
+- `RELEASE_0.2.10.50.md` … `RELEASE_0.2.10.61.md`
 
-Historical release notes зберігаються як provenance. Поточні qualification claims визначаються `../../CURRENT_STATUS_UA.md`, `../STATUS_UA.md`, `CURRENT_CHECKLIST.md`, `RELEASE_0.2.10.59.md` і `VALIDATION.md`.
+Historical release notes зберігаються як provenance. Поточні qualification claims визначаються `../../CURRENT_STATUS_UA.md`, `../STATUS_UA.md`, `CURRENT_CHECKLIST.md`, `RELEASE_0.2.10.61.md` і `VALIDATION.md`.
 
 ## GUI / presentation
 

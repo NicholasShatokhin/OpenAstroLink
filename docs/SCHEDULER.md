@@ -5,7 +5,7 @@ When the profile enables `observableSky.schedulerEligibility`, the scheduler tre
 
 # OpenAstroLink scheduler and autonomous acquisition specification
 
-> Current synchronized snapshot: **v0.2.10.60 (2026-09-14)**. See `STATUS.md`, `CURRENT_CHECKLIST.md`, `OBSERVABLE_SKY_REGION.md` and `RELEASE_0.2.10.60.md` for current qualification boundaries.
+> Current synchronized snapshot: **v0.2.10.61 (2026-09-15)**. See `STATUS.md`, `CURRENT_CHECKLIST.md`, `OBSERVABLE_SKY_REGION.md` and `RELEASE_0.2.10.61.md` for current qualification boundaries.
 
 
 **Canonical language:** English  

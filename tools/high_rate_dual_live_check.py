@@ -14,11 +14,11 @@ def lacks(path, needle, label):
     ok=needle not in text
     checks.append((ok,label))
 
-has('CMakeLists.txt','VERSION 0.2.10.60','current release version')
+has('CMakeLists.txt','VERSION 0.2.10.61','current release version')
 has('docs/openapi.yaml','captureFpsLimit:','OpenAPI high-rate capture limit')
 has('docs/openapi.yaml','previewFpsLimit:','OpenAPI independent preview limit')
 has('docs/HIGH_RATE_STREAMING.md','OALV v1','streaming architecture documentation')
-has('docs/RELEASE_0.2.10.60.md','WebRTC','release note')
+has('docs/RELEASE_0.2.10.61.md','WebRTC','release note')
 has('src/core/astro_types.h','double captureFpsLimit{0.0};','capture rate independently unlimited by default')
 has('src/core/astro_types.h','double previewFpsLimit{60.0};','preview defaults to 60 FPS')
 has('src/core/astro_types.h','int bitsPerSample{8};','high-rate 8-bit live default')
@@ -28,7 +28,8 @@ has('src/core/application_controller.cpp','camera.guide.live-view','independent 
 has('src/core/application_controller.cpp','QThreadPool::globalInstance()->start','preview processing off acquisition thread')
 has('src/core/application_controller.cpp','previewBusy->exchange(true)','droppable latest preview work')
 has('src/core/application_controller.cpp','appendSer(frame,serError)','raw SER write in acquisition path')
-has('src/core/application_controller.cpp','"recordDropped",0','record drop telemetry')
+text=(root/'src/core/application_controller.cpp').read_text(encoding='utf-8',errors='replace')
+checks.append(('\"recordDropped\",0' in text and '\"recordFrames\"' in text and 'finalResult' in text,'record-drop plus final cancelled-operation qualification telemetry'))
 has('src/oal/oal_ws_server.cpp','out.append("OALV",4)','binary OALV video framing')
 has('src/oal/oal_ws_server.cpp','path=="/video"','dedicated /video WebSocket path')
 has('src/oal/oal_ws_server.cpp','eventClients_','events isolated from video clients')

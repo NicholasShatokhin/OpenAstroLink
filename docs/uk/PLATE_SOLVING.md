@@ -1,10 +1,10 @@
 # Plate solving — адаптивний режим для міського неба
 
-> Поточний synchronized snapshot: **v0.2.10.58-buildfix9 (2026-09-09)**. Див. `STATUS.md`, `CURRENT_CHECKLIST.md` та `RELEASE_0.2.10.58.md` щодо current qualification boundaries.
+> Поточний synchronized snapshot: **v0.2.10.61-buildfix4 (2026-09-21)**. Fresh Windows x64 build і базовий Adaptive Desktop UI HIL позитивні; physical-device/restricted-sky workflow HIL лишається pending там, де це зазначено. Див. `STATUS.md`, `CURRENT_CHECKLIST.md` та `RELEASE_0.2.10.61.md`.
 
 
 
-> **Поточний development checkpoint:** v0.2.10.58-buildfix9. Adaptive/node-local plate solving лишається реалізованим і використовується scheduler/mosaic workflows.
+> **Поточний development checkpoint:** v0.2.10.61-buildfix4. Adaptive/node-local plate solving лишається реалізованим і використовується scheduler/mosaic workflows.
 
 Цей документ описує node-local pipeline v0.2.10.17 для міської засвітки, малих сенсорів і монтувань, де один кадр 10–15 с уже дає витягнуті зорі.
 

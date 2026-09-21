@@ -1029,6 +1029,16 @@ QString ApplicationController::startLiveViewForCamera(const QString&role,const s
         OperationOutcome out;quint64 captureFrames=0,recordFrames=0,previewFrames=0,previewSkipped=0;QElapsedTimer elapsed;elapsed.start();QElapsedTimer reportTimer;reportTimer.start();std::unique_ptr<SerWriter> ser;auto previewBusy=std::make_shared<std::atomic_bool>(false);
         auto appendSer=[&](const CameraFrame&raw,QString&err){if(!r.recordSer)return true;if(!ser){ser=std::make_unique<SerWriter>();if(!ser->open(r.serPath,raw,profile_,r,backend,cameraName,&err))return false;const QString sidecar=ser->sidecarPath();QMetaObject::invokeMethod(this,[this,path=r.serPath,sidecar,role](){emit logMessage(QString("%1 SER recording started: %2; metadata sidecar: %3").arg(role,path,sidecar));},Qt::QueuedConnection);}if(!ser->append(raw,&err))return false;++recordFrames;return true;};
         auto closeSer=[&](){if(!ser)return;QString ce;const quint32 n=ser->frameCount();const QString path=ser->path(),sidecar=ser->sidecarPath();ser->close(&ce);QMetaObject::invokeMethod(this,[this,path,sidecar,n,ce,role](){emit logMessage(QString("%1 SER recording finished: %2 frames → %3; metadata → %4%5").arg(role).arg(n).arg(path,sidecar).arg(ce.isEmpty()?QString():QString(" — WARNING: "+ce)));},Qt::QueuedConnection);ser.reset();};
+        // A user-stopped Live View is a normal qualification boundary, not a
+        // data-loss event. Preserve the final acquisition/recording counters in
+        // the cancelled operation result so HIL tooling can compare OAL
+        // telemetry with the finalized SER header/sidecar exactly.
+        auto finalResult=[&](const QString&transport){
+            const double seconds=std::max(0.001,double(elapsed.elapsed())/1000.0);
+            QJsonObject result{{"role",role},{"frames",qint64(captureFrames)},{"recordFrames",qint64(recordFrames)},{"previewFrames",qint64(previewFrames)},{"captureFps",double(captureFrames)/seconds},{"recordFps",r.recordSer?double(recordFrames)/seconds:0.0},{"previewFps",double(previewFrames)/seconds},{"captureFpsLimit",r.captureFpsLimit},{"previewFpsLimit",r.previewFpsLimit},{"previewDropped",qint64(previewSkipped)},{"recordDropped",0},{"transport",transport}};
+            if(r.recordSer){QFileInfo fi(r.serPath);result["serPath"]=r.serPath;result["metadataPath"]=QDir(fi.absolutePath()).filePath(fi.completeBaseName()+".txt");}
+            return result;
+        };
         const qint64 capturePeriodUs=r.captureFpsLimit>0.0?qint64(std::llround(1000000.0/r.captureFpsLimit)):0;
         const qint64 previewPeriodUs=r.previewFpsLimit>0.0?qint64(std::llround(1000000.0/r.previewFpsLimit)):0;
         qint64 lastPreviewUs=-previewPeriodUs;
@@ -1048,10 +1058,10 @@ QString ApplicationController::startLiveViewForCamera(const QString&role,const s
         auto throttleCapture=[&](qint64 cycleUs){if(capturePeriodUs<=0)return;qint64 sleepUs=capturePeriodUs-cycleUs;while(sleepUs>0&&!ctx.isCancellationRequested()){const unsigned long slice=unsigned(std::min<qint64>(sleepUs,2000));QThread::usleep(slice);sleepUs-=slice;}};
         auto native=std::dynamic_pointer_cast<NativeOalCamera>(cam);const bool nativeStream=native&&native->nativeLiveSupported();
         if(nativeStream){QString startError;if(!native->startNativeLive(r,&startError)){out.problem={{"code","LIVE_VIEW_START_FAILED"},{"message",startError}};return out;}const auto stopStream=[&](){QString stopError;if(!native->stopNativeLive(&stopError)&&!stopError.isEmpty())QMetaObject::invokeMethod(this,[this,stopError,role](){emit logMessage(QString("%1 Live View cleanup warning: %2").arg(role,stopError));},Qt::QueuedConnection);};
-            while(!ctx.isCancellationRequested()){QElapsedTimer cycle;cycle.start();CameraFrame frame;QString err;const int timeoutMs=int(std::clamp<qint64>(qint64(std::ceil(r.exposureSec*3000.0))+1000,250,5000));if(!native->nextNativeLiveFrame(frame,timeoutMs,&err)){if(ctx.isCancellationRequested()){stopStream();closeSer();out.cancelled=true;return out;}stopStream();closeSer();out.problem={{"code","LIVE_VIEW_FRAME_FAILED"},{"message",err}};return out;}if(ctx.isCancellationRequested()){stopStream();closeSer();out.cancelled=true;return out;}++captureFrames;QString serError;if(!appendSer(frame,serError)){stopStream();closeSer();out.problem={{"code","SER_WRITE_FAILED"},{"message",serError}};return out;}if(!maybePreview(frame)){stopStream();closeSer();return out;}report("native-stream");throttleCapture(cycle.nsecsElapsed()/1000);}
-            stopStream();closeSer();out.cancelled=true;return out;
+            while(!ctx.isCancellationRequested()){QElapsedTimer cycle;cycle.start();CameraFrame frame;QString err;const int timeoutMs=int(std::clamp<qint64>(qint64(std::ceil(r.exposureSec*3000.0))+1000,250,5000));if(!native->nextNativeLiveFrame(frame,timeoutMs,&err)){if(ctx.isCancellationRequested()){stopStream();closeSer();out.result=finalResult("native-stream");out.cancelled=true;return out;}stopStream();closeSer();out.problem={{"code","LIVE_VIEW_FRAME_FAILED"},{"message",err}};return out;}if(ctx.isCancellationRequested()){stopStream();closeSer();out.result=finalResult("native-stream");out.cancelled=true;return out;}++captureFrames;QString serError;if(!appendSer(frame,serError)){stopStream();closeSer();out.problem={{"code","SER_WRITE_FAILED"},{"message",serError}};return out;}if(!maybePreview(frame)){stopStream();closeSer();return out;}report("native-stream");throttleCapture(cycle.nsecsElapsed()/1000);}
+            stopStream();closeSer();out.result=finalResult("native-stream");out.cancelled=true;return out;
         }
-        ThreadMarshalledCamera proxy(this,cam);while(!ctx.isCancellationRequested()){QElapsedTimer cycle;cycle.start();ExposureRequest e;e.exposureSec=r.exposureSec;e.gain=r.gain;e.offset=r.offset;e.binX=r.binX;e.binY=r.binY;e.roi=r.roi;e.saveRaw=false;CameraFrame frame;QString err;if(!proxy.capture(e,frame,&err)){if(ctx.isCancellationRequested()){closeSer();out.cancelled=true;return out;}closeSer();out.problem={{"code","LIVE_VIEW_CAPTURE_FAILED"},{"message",err}};return out;}if(ctx.isCancellationRequested()){closeSer();out.cancelled=true;return out;}++captureFrames;QString serError;if(!appendSer(frame,serError)){closeSer();out.problem={{"code","SER_WRITE_FAILED"},{"message",serError}};return out;}if(!maybePreview(frame)){closeSer();return out;}report("repeated-capture");throttleCapture(cycle.nsecsElapsed()/1000);}closeSer();out.cancelled=true;return out;
+        ThreadMarshalledCamera proxy(this,cam);while(!ctx.isCancellationRequested()){QElapsedTimer cycle;cycle.start();ExposureRequest e;e.exposureSec=r.exposureSec;e.gain=r.gain;e.offset=r.offset;e.binX=r.binX;e.binY=r.binY;e.roi=r.roi;e.saveRaw=false;CameraFrame frame;QString err;if(!proxy.capture(e,frame,&err)){if(ctx.isCancellationRequested()){closeSer();out.result=finalResult("repeated-capture");out.cancelled=true;return out;}closeSer();out.problem={{"code","LIVE_VIEW_CAPTURE_FAILED"},{"message",err}};return out;}if(ctx.isCancellationRequested()){closeSer();out.result=finalResult("repeated-capture");out.cancelled=true;return out;}++captureFrames;QString serError;if(!appendSer(frame,serError)){closeSer();out.problem={{"code","SER_WRITE_FAILED"},{"message",serError}};return out;}if(!maybePreview(frame)){closeSer();return out;}report("repeated-capture");throttleCapture(cycle.nsecsElapsed()/1000);}closeSer();out.result=finalResult("repeated-capture");out.cancelled=true;return out;
     });
     emit logMessage(QString("%1 Live View accepted: %2 — exposure %3 s, capture limit %4 fps, preview limit %5 fps, gain %6, bin %7x%8, %9-bit%10").arg(role,id).arg(r.exposureSec,0,'g',5).arg(r.captureFpsLimit<=0?QString("MAX"):QString::number(r.captureFpsLimit,'g',4)).arg(r.previewFpsLimit<=0?QString("MAX"):QString::number(r.previewFpsLimit,'g',4)).arg(r.gain).arg(r.binX).arg(r.binY).arg(r.bitsPerSample).arg(r.recordSer?QString(" SER=%1").arg(r.serPath):QString()));return id;
 }
@@ -1388,6 +1398,19 @@ bool ApplicationController::selectObservableSchedulerBlock(){
     });
     emit logMessage(QString("Scheduler waiting for a due target inside Observable Sky Region; recheck in %1 s").arg(double(delayMs)/1000.0,0,'f',1));
     return false;
+}
+bool ApplicationController::setObservationPlan(const ObservationPlan &plan,QString *e){
+    if(plan.blocks.empty()){if(e)*e="Observation plan has no blocks";return false;}
+    if(scheduler_.status().active){if(e)*e="Cannot replace the observation plan while a session is active";return false;}
+    scheduler_.setPlan(plan);
+    settings_.saveObservationPlan(scheduler_.plan());
+    settings_.saveSchedulerNextBlockIndex(0);
+    settings_.saveSchedulerArmed(false);
+    const auto &saved=scheduler_.plan();
+    emit logMessage(QString("Observation calendar saved: %1 (%2 block(s))")
+                        .arg(saved.name.isEmpty()?saved.id:saved.name)
+                        .arg(saved.blocks.size()));
+    return true;
 }
 bool ApplicationController::setSessionPlan(const QString&name,const std::vector<SessionTarget>&targets,QString*e){
     if(targets.empty()){if(e)*e="No targets supplied";return false;}

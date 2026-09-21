@@ -14,7 +14,7 @@ def need(path,*tokens):
         checks += 1
     return text
 
-need('CMakeLists.txt','VERSION 0.2.10.60','src/algorithms/assisted_polar_alignment.cpp')
+need('CMakeLists.txt','VERSION 0.2.10.61','src/algorithms/assisted_polar_alignment.cpp')
 need('src/core/astro_types.h','struct ObservableSkyRegion','rejectAutomatedGoto','schedulerEligibility','struct AssistedPolarSample','struct AssistedPolarResult')
 need('src/core/settings.cpp','observableSky/enabled','observableSky/minAzDeg','observableSky/maxAzDeg','observableSky/recheckSeconds')
 need('src/core/observatory_controller.h','clearAssistedPolarSamples','addAssistedPolarTargetSample','addAssistedPolarSolvedSample','estimateAssistedPolarAlignment','captureObservableSkyCorner','clearObservableSkyRegion')
@@ -26,7 +26,7 @@ need('src/algorithms/scheduler.h','deferCurrentBlock','resumeIndexHint')
 need('src/algorithms/scheduler.cpp','pendingOrder_','runtimeProgress_','Scheduler::deferCurrentBlock','Scheduler::resumeIndexHint')
 need('src/gui/main_window.cpp','Assisted Polar Alignment — manual recenter','Observable Sky Region — visibility/planning, not mechanical safety','Record centred selected target','Capture first visible corner from current pointing')
 need('src/gui/sky_map_widget.cpp','setObservableSkyRegion','Observable sky')
-need('docs/openapi.yaml','version: 0.2.10.60','/assisted-polar/sample-target:','/assisted-polar/estimate:','/observable-sky/corner/{corner}:','observableSky:')
+need('docs/openapi.yaml','version: 0.2.10.61','/assisted-polar/sample-target:','/assisted-polar/estimate:','/observable-sky/corner/{corner}:','observableSky:')
 need('docs/ASSISTED_POLAR_ALIGNMENT.md','SVD/Kabsch','effective pointing-frame fit','HIL acceptance')
 need('docs/OBSERVABLE_SKY_REGION.md','hard mechanical safety model','waiting-observable-sky','Crash-resume limitation')
 need('docs/uk/ASSISTED_POLAR_ALIGNMENT.md','SVD/Kabsch','HIL acceptance')
@@ -69,4 +69,4 @@ def contains(az,lo,hi):
 assert contains(355,330,20) and contains(5,330,20) and not contains(180,330,20)
 checks += 1
 
-print(f'PASS v0.2.10.60 restricted-sky / assisted-polar: {checks} assertions + synthetic rotation fit')
+print(f'PASS v0.2.10.61 restricted-sky / assisted-polar: {checks} assertions + synthetic rotation fit')

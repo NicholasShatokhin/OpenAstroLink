@@ -73,6 +73,13 @@ void applyUiTheme(QApplication &app, UiTheme theme) {
         QWidget { background-color:#070000; color:#e63636; selection-background-color:#520000; selection-color:#ff9696; }
         QMainWindow, QDialog, QMessageBox { background-color:#070000; }
         QMenuBar, QMenu, QToolTip { background:#100000; color:#f04444; border:1px solid #4d0000; }
+        QToolBar { background:#090000; color:#e63636; border:0; spacing:3px; }
+        QToolBar QToolButton { background:#100000; color:#e94242; border:1px solid #541414; padding:4px 7px; }
+        QToolBar QToolButton:checked { background:#3a0000; color:#ff7272; }
+        QDockWidget { color:#e63636; }
+        QDockWidget::title { background:#100000; color:#ef4545; padding:4px; }
+        QListWidget#oasNavigationList::item { padding:6px 8px; }
+        QListWidget#oasNavigationList::item:selected { background:#3a0000; color:#ff7272; }
         QMenuBar::item:selected, QMenu::item:selected { background:#3c0000; color:#ff7777; }
         QGroupBox { border:1px solid #4a1010; margin-top:0.8em; padding-top:0.35em; }
         QGroupBox::title { subcontrol-origin:margin; left:8px; padding:0 4px; color:#ef4545; }

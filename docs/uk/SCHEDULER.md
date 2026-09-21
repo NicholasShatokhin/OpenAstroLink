@@ -5,7 +5,7 @@
 
 # Специфікація scheduler та автономної зйомки OpenAstroLink
 
-> Поточний synchronized snapshot: **v0.2.10.60 (2026-09-14)**. Див. `STATUS.md`, `CURRENT_CHECKLIST.md`, `OBSERVABLE_SKY_REGION.md` та `RELEASE_0.2.10.60.md`.
+> Поточний synchronized snapshot: **v0.2.10.61 (2026-09-15)**. Див. `STATUS.md`, `CURRENT_CHECKLIST.md`, `OBSERVABLE_SKY_REGION.md` та `RELEASE_0.2.10.61.md`.
 
 
 **Канонічна мова:** англійська; цей файл є українським дзеркалом.  

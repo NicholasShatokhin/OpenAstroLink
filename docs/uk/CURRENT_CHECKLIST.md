@@ -1,10 +1,38 @@
-# OpenAstroLink v0.2.10.60 — актуальний master checklist
+# OpenAstroLink v0.2.10.61 — актуальний master checklist
 
-**Snapshot:** 2026-09-14  
+**Snapshot:** 2026-09-21  
 **Canonical:** англійський `../CURRENT_CHECKLIST.md`; цей файл — український mirror.  
 **Позначення:** ✅ реалізовано/кваліфіковано; 🟡 реалізовано, але потрібен актуальний HIL/runtime regression; ⬜ не завершено; 🔒 frozen за HIL-доказами.
 
 Цей checklist є оперативним release-status view для поточного repository. Історичні release notes зберігають provenance, але поточні gates визначають цей файл, `../../CURRENT_STATUS_UA.md`, `../STATUS_UA.md`, `VALIDATION.md` і `ROADMAP_P0_P1_IMPLEMENTATION.md`.
+
+
+## Post-buildfix4 Beta qualification tooling
+
+| Можливість | Стан |
+|---|---|
+| `scripts/qualify_windows_beta.ps1`: registry / QHY high-rate / Preview matrix runner | ✅ source/static |
+| Фінальні counters + SER/sidecar paths у штатно скасованому Live View | ✅ source/static |
+| Автоматична точна звірка `recordFrames == SER header == sidecar` | ✅ source/static |
+| Static matrix поточного source після tooling delta | ✅ 91/91 |
+| Fresh Windows rebuild цього post-buildfix4 source delta | 🟡 |
+| Physical Canon/EAF/QHY запуск нового qualification runner | 🟡 |
+
+## v0.2.10.61 — Adaptive Desktop Layout
+
+| Можливість | Стан |
+|---|---|
+| Трьохпанельна оболонка Navigation / workspace / context | ✅ implementation |
+| Scrollable довгі Context pages | ✅ implementation |
+| Hide/show Navigation і Context | ✅ |
+| Dockable/hideable Log | ✅ |
+| Compact layout | ✅ |
+| Workspace-only mode | ✅ |
+| Persistence geometry/splitter/layout state | ✅ |
+| Адаптивні minimum sizes preview | ✅ |
+| Current 1920×1080-class desktop UI HIL | ✅ 2026-09-21 |
+| HIL 1366×768 / DPI matrix | 🟡 |
+| Fresh Windows v0.2.10.61-buildfix4 build | ✅ 2026-09-21 |
 
 ## v0.2.10.60 — Assisted Polar Alignment / Observable Sky
 
@@ -26,7 +54,7 @@
 | Scheduler deferred partial progress in-process | ✅ |
 | Durable out-of-order completion journal | ⬜ OAL 1.0 |
 | Observable Sky / Scheduler HIL | 🟡 |
-| Fresh Windows v0.2.10.60 build | 🟡 |
+| Current Windows build containing v0.2.10.60 features | ✅ via v0.2.10.61-buildfix4 |
 
 ## Core / архітектура
 
@@ -64,6 +92,7 @@
 |---|---|
 | libdatachannel 0.24.5 | ✅ |
 | Windows dependency bootstrap | ✅ |
+| Windows Qt discovery recovery (empty/stale Qt Creator/preset path) | ✅ buildfix1 static |
 | Windows runtime DLL staging | ✅ |
 | PeerConnection | ✅ |
 | `oalv-main` DataChannel | ✅ |
@@ -472,16 +501,16 @@ API/profile foundation існує для Filter Wheel, Rotator, Dome/Roof, Weath
 | Roadmap | ✅ |
 | `openastro.link` DNS apex + `www` | ✅ live |
 | HTTPS serving | ✅ live |
-| Deploy current v0.2.10.58-buildfix9 site/docs | 🟡 live deployment stale |
+| Deploy current v0.2.10.61-buildfix4 site/docs | 🟡 source updated; live deployment may lag |
 | Downloads/Releases | ⬜ |
 
 ## Windows release
 
 | Можливість | Стан |
 |---|---|
-| Qt 6.10 / MSVC2022 x64 | ✅ |
-| Current source/core | **v0.2.10.59** |
-| Last fully logged fresh Windows build-qualified checkpoint | **v0.2.10.58-buildfix9** |
+| Qt 6.10 `msvc2022_64` kit + Visual Studio 2026/MSVC 19.51 x64 | ✅ |
+| Current source/core | **v0.2.10.61-buildfix4** |
+| Last fresh Windows build-qualified checkpoint | **v0.2.10.61-buildfix4 — 2026-09-21** |
 | Current Night Vision checkpoint | **v0.2.10.59 — Windows UI HIL-positive; persistence/UVC/RAW gating acceptance ще pending** |
 | WebRTC/libdatachannel bootstrap | ✅ |
 | vcpkg dependency bootstrap | ✅ |
@@ -496,10 +525,13 @@ API/profile foundation існує для Filter Wheel, Rotator, Dome/Roof, Weath
 | fresh buildfix9 configure | ✅ 2026-09-08 |
 | fresh MSVC buildfix9 | ✅ 2026-09-08 |
 | `Linking CXX executable OpenAstroSuite.exe` | ✅ |
+| Fresh MSVC v0.2.10.61-buildfix4 | ✅ 2026-09-21 |
+| Adaptive Desktop runtime on current display | ✅ HIL 2026-09-21 |
+| Multi-resolution / 100–150% DPI matrix | 🟡 |
 | optional Vulkan SDK | ⬜ not required |
 | OpenCV/UVC node+Live View runtime smoke | ✅ previous `.58` lineage |
-| Canon driver runtime load after buildfix9 | 🟡 immediate |
-| ZWO EAF driver runtime load after buildfix9 | 🟡 immediate |
+| Canon driver runtime load on current buildfix4 | 🟡 immediate |
+| ZWO EAF driver runtime load on current buildfix4 | 🟡 immediate |
 | portable release package | ⬜ |
 | Qt/OpenCV release deployment | 🟡 foundation |
 | WebRTC runtime deployment | ✅ build tree |
@@ -509,13 +541,13 @@ API/profile foundation існує для Filter Wheel, Rotator, Dome/Roof, Weath
 | release notes | ✅ development checkpoint |
 | signed checksums | ⬜ release |
 
-Static qualification retained for `.58`: **75/75 general scripts PASS**, **43/43 WebRTC PASS**, **43/43 high-rate/Dual-Live PASS**.
+Поточна static qualification repository: **91/91 scripts PASS**, включно з Adaptive Desktop, Restricted Sky/Assisted Polar, WebRTC, high-rate/Dual-Live, Windows Qt discovery, ZWO EAF ABI та Scheduler link-contract guards.
 
 ## Що зараз реально блокує 0.3 Beta
 
 Старий blocker `Clean Windows build` закритий. Поточний P0:
 
-1. 🟡 Canon + ZWO EAF node-registry runtime load regression після buildfix9.
+1. 🟡 Canon + ZWO EAF node-registry runtime load regression на current buildfix4.
 2. 🟡 QHY high-rate HIL: MAX capture / Preview 60.
 3. 🟡 SER 5–10 хв, `recordDropped=0`, AutoStakkert frame-count verification.
 4. 🟡 Preview 15/30/60/MAX без зниження recording FPS.
@@ -537,4 +569,80 @@ Mount geometry більше не Beta blocker. Windows compilation більше 
 
 ## Beta → OAL 1.0
 
-Після supervised Beta лишаються: durable FITS/SER/block resume; TLS/auth/RBAC; persistent audit/event journal; production guiding+dither; automatic meridian flip; weather; roof/dome; power; emergency shutdown; unattended safety state machine; thermal focus compensation; filter wheel; calibration manager; disk/storage safeguards; resumable downloads; process-isolated drivers; public driver SDK/conformance suite; production RTP video codecs; Smart Telescope UX.
+Після supervised 0.3 Beta для OAL 1.0 потрібна передусім production-надійність та автономність, а не чергове переписування нинішнього core. Поточний checklist 1.0:
+
+### Durability / semantics операцій
+
+- ⬜ Durable resume усередині FITS series, SER runs і незавершених Scheduler blocks.
+- ⬜ Persistent idempotent operation IDs та replayable operation/event journal.
+- ⬜ Crash-safe state transitions і recovery після restart node/process.
+- ⬜ Durable out-of-order Scheduler completion journal.
+
+### Security / remote operation
+
+- ⬜ TLS для remote OAL endpoints.
+- ⬜ Authentication, users/API tokens і role-based authorization.
+- ⬜ Persistent audit trail для device/automation actions.
+
+### Guiding / unattended imaging
+
+- ⬜ Production guide-star selection і calibration.
+- ⬜ RA/DEC correction loop / direct pulse guiding.
+- ⬜ Dithering, settle і lost-star recovery.
+- ⬜ Scheduler integration та recovery.
+
+### Meridian flip / safety / observatory automation
+
+- ⬜ Automatic meridian-flip prediction і safe exposure boundary.
+- ⬜ Post-flip solve/recenter, guide reacquisition, optional AF і Scheduler resume.
+- ⬜ Weather / cloud / rain / wind policy.
+- ⬜ Roof/dome, power та emergency shutdown integration.
+- ⬜ UPS/power-loss handling і unattended safety state machine.
+- ⬜ Mechanical collision model понад уже наявний explicit raw-axis guard.
+
+### Focusing / calibration / devices
+
+- ⬜ Temperature focus coefficient та automatic thermal compensation.
+- ⬜ Filter offsets і production filter-wheel workflow.
+- ⬜ Calibration manager для dark/bias/flat/dark-flat libraries та capture.
+- ⬜ Production rotator, dome/roof, weather, GPS, power, cover/calibrator, safety-monitor і switch drivers/workflows.
+
+### Storage / science data
+
+- ⬜ Disk-space safeguards, quotas та session organization.
+- ⬜ Checksummed/resumable remote downloads і interrupted-transfer recovery.
+- ⬜ Durable provenance для focus/guiding/calibration corrections.
+
+### Driver/platform hardening
+
+- ⬜ Process-isolated native driver host і crash containment.
+- ⬜ Stable public driver SDK, ABI/versioning policy та conformance suite.
+- ⬜ Hardware qualification/certification workflow.
+
+### Scheduler 1.0
+
+- ⬜ Visibility/altitude/airmass/Moon/twilight constraints.
+- ⬜ Resource-conflict/dependency handling.
+- ⬜ Weather-aware suspension і multi-night projects.
+- ⬜ Durable resume з guiding/dither/filter/meridian-flip integration.
+
+### Preview/media evolution
+
+- ⬜ Production RTP media track із codec negotiation.
+- ⬜ H.264 hardware acceleration; optional H.265/AV1 де це доцільно.
+- ⬜ Adaptive bitrate/network telemetry при збереженні RAW/FITS/SER science data upstream і lossless.
+
+### Smart Telescope + mobile GUI
+
+- ⬜ Smart Telescope UX: target browser, Observe workflow, setup/alignment assistants та automatic focus/center orchestration.
+- ⬜ Окремий Qt Quick/QML mobile/touch frontend для OAL 1.0.
+- ⬜ Android/tablet responsive layout, Live View/WebRTC, Sky Map, target selection, focus/capture та Scheduler monitoring.
+- ⬜ Night Vision / Strict Night equivalents у QML.
+- ⬜ Hardware ownership лишається в OAL Node; QML client використовує той самий API/events/WebRTC stack.
+
+### Release engineering / ecosystem
+
+- ⬜ Signed Windows releases, installer + portable ZIP і clean-machine CI.
+- ⬜ Linux/Raspberry Pi packages та update/migration tooling.
+- ⬜ Complete stable OpenAPI/protocol versioning, client examples/SDKs і third-party conformance.
+

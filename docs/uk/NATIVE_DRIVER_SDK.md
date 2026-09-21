@@ -1,6 +1,6 @@
 ## v0.2.10.52 build/distribution status
 
-> Поточний synchronized snapshot: **v0.2.10.58-buildfix9 (2026-09-09)**. Див. `STATUS.md`, `CURRENT_CHECKLIST.md` та `RELEASE_0.2.10.58.md` щодо current qualification boundaries.
+> Поточний synchronized snapshot: **v0.2.10.61-buildfix4 (2026-09-21)**. Fresh Windows x64 build і базовий Adaptive Desktop UI HIL позитивні; physical-device/restricted-sky workflow HIL лишається pending там, де це зазначено. Див. `STATUS.md`, `CURRENT_CHECKLIST.md` та `RELEASE_0.2.10.61.md`.
 
 
 Native vendor SDK discovery/bootstrap є частиною supported build workflow. QHY 26.06.04 ARM64 перевірено повною Raspberry Pi cross-збіркою; QHY/ZWO staging перевіряє target architecture, а не довіряє назві archive. Canon EDSDK — тільки manual-download/local-discovery. Native drivers — default; INDI — optional compatibility.

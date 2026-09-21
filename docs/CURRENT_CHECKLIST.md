@@ -1,10 +1,38 @@
-# OpenAstroLink v0.2.10.60 — current master checklist
+# OpenAstroLink v0.2.10.61 — current master checklist
 
-**Snapshot:** 2026-09-14  
+**Snapshot:** 2026-09-21  
 **Canonical language:** English. Ukrainian mirror: `uk/CURRENT_CHECKLIST.md`.  
 **Meaning of states:** ✅ implemented/qualified; 🟡 implemented but current HIL/runtime regression is still required; ⬜ not complete; 🔒 frozen by HIL evidence.
 
 This checklist is the operational release-status view for the current repository. Historical release notes remain useful for provenance, but this file, `../CURRENT_STATUS.md`, `STATUS.md`, `VALIDATION.md`, and `ROADMAP_P0_P1_IMPLEMENTATION.md` define the current gates.
+
+
+## Post-buildfix4 Beta qualification tooling
+
+| Capability | State |
+|---|---|
+| `scripts/qualify_windows_beta.ps1` registry / QHY high-rate / Preview matrix runner | ✅ source/static |
+| Cancelled Live View final counters + SER/sidecar paths | ✅ source/static |
+| Exact `recordFrames == SER header == sidecar` automated check | ✅ source/static |
+| Current source static matrix after tooling delta | ✅ 91/91 |
+| Fresh Windows rebuild of this post-buildfix4 source delta | 🟡 |
+| Physical Canon/EAF/QHY execution of the new qualification runner | 🟡 |
+
+## v0.2.10.61 — Adaptive Desktop Layout
+
+| Capability | State |
+|---|---|
+| Navigation / workspace / context three-panel shell | ✅ implementation |
+| Scrollable long Context pages | ✅ implementation |
+| Hide/show Navigation and Context | ✅ |
+| Dockable/hideable Log | ✅ |
+| Compact layout | ✅ |
+| Workspace-only mode | ✅ |
+| Persistent geometry/splitter/layout state | ✅ |
+| Responsive preview minimums | ✅ |
+| Current 1920×1080-class desktop UI HIL | ✅ 2026-09-21 |
+| 1366×768 / multi-DPI matrix HIL | 🟡 |
+| Fresh Windows v0.2.10.61-buildfix4 build | ✅ 2026-09-21 |
 
 ## v0.2.10.60 — Assisted Polar Alignment / Observable Sky
 
@@ -26,7 +54,7 @@ This checklist is the operational release-status view for the current repository
 | Deferred partial progress preserved in-process | ✅ |
 | Durable out-of-order completion journal | ⬜ OAL 1.0 |
 | Observable Sky / Scheduler HIL | 🟡 |
-| Fresh Windows v0.2.10.60 build | 🟡 |
+| Current Windows build containing v0.2.10.60 features | ✅ via v0.2.10.61-buildfix4 |
 
 ## Core / architecture
 
@@ -64,6 +92,7 @@ Current path is `camera → recording branch → preview worker → JPEG/OALV �
 |---|---|
 | libdatachannel 0.24.5 | ✅ |
 | Windows dependency bootstrap | ✅ |
+| Windows Qt discovery recovery (empty/stale Qt Creator/preset path) | ✅ buildfix1 static |
 | Windows runtime DLL staging | ✅ |
 | PeerConnection | ✅ |
 | `oalv-main` DataChannel | ✅ |
@@ -472,16 +501,16 @@ API/profile foundations exist for Filter Wheel, Rotator, Dome/Roof, Weather, GPS
 | Roadmap | ✅ |
 | `openastro.link` DNS apex + `www` | ✅ live |
 | HTTPS serving | ✅ live |
-| Deploy current v0.2.10.58-buildfix9 site/docs | 🟡 live deployment is stale |
+| Deploy current v0.2.10.61-buildfix4 site/docs | 🟡 source updated; live deployment may lag |
 | Downloads/Releases | ⬜ |
 
 ## Windows release
 
 | Item | State |
 |---|---|
-| Qt 6.10 / MSVC2022 x64 | ✅ |
-| Current source/core | **v0.2.10.59** |
-| Last fully logged fresh Windows build-qualified checkpoint | **v0.2.10.58-buildfix9** |
+| Qt 6.10 `msvc2022_64` kit + Visual Studio 2026/MSVC 19.51 x64 | ✅ |
+| Current source/core | **v0.2.10.61-buildfix4** |
+| Last fresh Windows build-qualified checkpoint | **v0.2.10.61-buildfix4 — 2026-09-21** |
 | Current Night Vision checkpoint | **v0.2.10.59 — Windows UI HIL-positive; remaining persistence/UVC/RAW gating acceptance pending** |
 | WebRTC/libdatachannel bootstrap | ✅ |
 | vcpkg dependency bootstrap | ✅ |
@@ -490,15 +519,19 @@ API/profile foundations exist for Filter Wheel, Rotator, Dome/Roof, Weather, GPS
 | QHY SDK/runtime staging | ✅ |
 | ZWO ASI staging | ✅ |
 | ZWO EAF import-library repair | ✅ |
+| ZWO EAF import-library COFF machine validation | ✅ buildfix3; verified by successful buildfix4 build |
 | Canon EDSDK x64 pair locking | ✅ |
 | PE architecture validation | ✅ |
 | Warning cleanup | ✅ |
 | Fresh buildfix9 configure | ✅ 2026-09-08 |
 | Fresh MSVC buildfix9 | ✅ 2026-09-08 |
 | `Linking CXX executable OpenAstroSuite.exe` | ✅ |
+| Fresh MSVC v0.2.10.61-buildfix4 | ✅ 2026-09-21 |
+| Adaptive Desktop runtime on current display | ✅ HIL 2026-09-21 |
+| Multi-resolution / 100–150% DPI matrix | 🟡 |
 | Optional Vulkan SDK | ⬜ not required |
 | OpenCV/UVC node+Live View runtime smoke | ✅ previous `.58` lineage |
-| Canon driver runtime load after buildfix9 | 🟡 immediate |
+| Canon driver runtime load on current buildfix4 | 🟡 immediate |
 | ZWO EAF runtime load after buildfix9 | 🟡 immediate |
 | Portable release package | ⬜ |
 | Qt/OpenCV release deployment | 🟡 foundation |
@@ -509,13 +542,13 @@ API/profile foundations exist for Filter Wheel, Rotator, Dome/Roof, Weather, GPS
 | Release notes | ✅ development checkpoint |
 | Signed checksums | ⬜ release |
 
-Static qualification retained for the `.58` branch: **75/75 general scripts PASS**, **43/43 WebRTC PASS**, **43/43 high-rate/Dual-Live PASS**.
+Current repository static qualification: **91/91 scripts PASS**, including Adaptive Desktop, Restricted Sky/Assisted Polar, WebRTC, high-rate/Dual-Live, Windows Qt discovery, ZWO EAF ABI and Scheduler link-contract guards.
 
 ## What currently blocks 0.3 Beta
 
 The old `Clean Windows build` blocker is closed. Current P0 is:
 
-1. 🟡 Canon + ZWO EAF node-registry runtime load regression after buildfix9.
+1. 🟡 Canon + ZWO EAF node-registry runtime load regression on current buildfix4.
 2. 🟡 QHY high-rate HIL: MAX capture / Preview 60.
 3. 🟡 5–10 minute SER, `recordDropped=0`, AutoStakkert frame-count verification.
 4. 🟡 Preview 15/30/60/MAX without reducing recording FPS.
@@ -537,4 +570,80 @@ Mount geometry is no longer a Beta blocker. Windows compilation is no longer a b
 
 ## Beta → OAL 1.0
 
-After the supervised Beta, the major production track remains: durable FITS/SER/block resume; TLS/auth/RBAC; persistent audit/event journal; production guiding+dither; automatic meridian flip; weather; roof/dome; power; emergency shutdown; unattended safety state machine; thermal focus compensation; filter wheel; calibration manager; disk/storage safeguards; resumable downloads; process-isolated drivers; public driver SDK/conformance suite; production RTP video codecs; Smart Telescope UX; and a separate mobile/touch Qt Quick/QML GUI frontend.
+After the supervised 0.3 Beta, OAL 1.0 requires production reliability/autonomy rather than another rewrite of the current core. The current 1.0 checklist is:
+
+### Durability / operation semantics
+
+- ⬜ Durable resume inside FITS series, SER runs and unfinished scheduler blocks.
+- ⬜ Persistent idempotent operation IDs and replayable operation/event journal.
+- ⬜ Crash-safe state transitions and recovery after node/process restart.
+- ⬜ Durable out-of-order Scheduler completion journal.
+
+### Security / remote operation
+
+- ⬜ TLS for remote OAL endpoints.
+- ⬜ Authentication, users/API tokens and role-based authorization.
+- ⬜ Persistent audit trail for device and automation actions.
+
+### Guiding / unattended imaging
+
+- ⬜ Production guide-star selection and calibration.
+- ⬜ RA/DEC correction loop / direct pulse guiding.
+- ⬜ Dithering, settle and lost-star recovery.
+- ⬜ Scheduler integration and recovery.
+
+### Meridian flip / safety / observatory automation
+
+- ⬜ Automatic meridian-flip prediction and safe exposure boundary.
+- ⬜ Post-flip solve/recenter, guide reacquisition, optional AF and scheduler resume.
+- ⬜ Weather / cloud / rain / wind policy.
+- ⬜ Roof/dome, power and emergency shutdown integration.
+- ⬜ UPS/power-loss handling and unattended safety state machine.
+- ⬜ Mechanical collision model beyond the existing explicit raw-axis guard.
+
+### Focusing / calibration / devices
+
+- ⬜ Temperature focus coefficient and automatic thermal compensation.
+- ⬜ Filter offsets and production filter-wheel workflow.
+- ⬜ Calibration manager for dark/bias/flat/dark-flat libraries and capture.
+- ⬜ Production rotator, dome/roof, weather, GPS, power, cover/calibrator, safety-monitor and switch drivers/workflows.
+
+### Storage / science data
+
+- ⬜ Disk-space safeguards, quotas and session organization.
+- ⬜ Checksummed/resumable remote downloads and interrupted-transfer recovery.
+- ⬜ Durable provenance for focus/guiding/calibration corrections.
+
+### Driver/platform hardening
+
+- ⬜ Process-isolated native driver host and crash containment.
+- ⬜ Stable public driver SDK, ABI/versioning policy and conformance suite.
+- ⬜ Hardware qualification/certification workflow.
+
+### Scheduler 1.0
+
+- ⬜ Visibility/altitude/airmass/Moon/twilight constraints.
+- ⬜ Resource-conflict/dependency handling.
+- ⬜ Weather-aware suspension and multi-night projects.
+- ⬜ Durable resume with guiding/dither/filter/meridian-flip integration.
+
+### Preview/media evolution
+
+- ⬜ Production RTP media track with codec negotiation.
+- ⬜ H.264 hardware acceleration; optional H.265/AV1 where appropriate.
+- ⬜ Adaptive bitrate/network telemetry while keeping RAW/FITS/SER science data upstream and lossless.
+
+### Smart Telescope + mobile GUI
+
+- ⬜ Smart Telescope UX: target browser, Observe workflow, setup/alignment assistants and automatic focus/center orchestration.
+- ⬜ Separate Qt Quick/QML mobile/touch frontend for OAL 1.0.
+- ⬜ Android/tablet responsive layout, Live View/WebRTC, Sky Map, target selection, focus/capture and scheduler monitoring.
+- ⬜ Night Vision / Strict Night equivalents in QML.
+- ⬜ Hardware ownership remains in the OAL Node; the QML client uses the same API/events/WebRTC stack.
+
+### Release engineering / ecosystem
+
+- ⬜ Signed Windows releases, installer + portable ZIP and clean-machine CI.
+- ⬜ Linux/Raspberry Pi packages and update/migration tooling.
+- ⬜ Complete stable OpenAPI/protocol versioning, client examples/SDKs and third-party conformance.
+

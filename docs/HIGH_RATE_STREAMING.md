@@ -95,3 +95,31 @@ Implementation is present, but current-revision HIL is still pending. The first 
 
 The high-rate/WebRTC source path is now fresh Windows build-qualified. Remaining qualification is physical: QHY `Capture FPS=MAX`/Preview-60 throughput, 5–10 minute zero-record-drop SER, Preview 15/30/60/MAX independence, and simultaneous Main+Guide streams. See `CURRENT_CHECKLIST.md` and `VALIDATION.md`.
 
+## Reproducible Windows Beta qualification runner
+
+The current source tree includes `scripts/qualify_windows_beta.ps1` so the first Beta runtime gates can be captured as machine-readable evidence instead of manual screenshots/transcription.
+
+The runner can:
+
+- launch the freshly built node on isolated HTTP/WebSocket ports, or attach to an already running node;
+- run the strict Windows runtime ABI scan and assert that `oal.canon` and `oal.zwo.eaf` are present in `/api/v1/drivers` without Win32 error 193 / `ERROR_BAD_EXE_FORMAT` in owned-node startup logs;
+- discover and connect a native QHY camera, run camera-max acquisition with independently selected Preview FPS, and sample operation telemetry into CSV;
+- stop Live View through the normal cancellable operation API and verify the finalized SER frame count against the operation result and the FireCapture-style sidecar;
+- run the 15/30/60/MAX preview matrix and flag a recording-throughput ratio below the selected acceptance threshold.
+
+A normal operator stop now preserves final Live View telemetry in the cancelled operation result: `frames`, `recordFrames`, `previewFrames`, measured capture/record/preview FPS, drop counters, transport, and finalized SER/metadata paths. This makes exact `recordFrames == SER header == sidecar Frames` verification possible without changing raw acquisition or SER ordering.
+
+Typical Windows commands after a fresh build:
+
+```powershell
+# Loader/registry gate only.
+.\scripts\qualify_windows_beta.ps1 -BuildDir build\windows-observatory-vs2022 -Mode Registry
+
+# 5-minute QHY camera-max / Preview=60 zero-drop run.
+.\scripts\qualify_windows_beta.ps1 -BuildDir build\windows-observatory-vs2022 -Mode QhyHighRate -DurationSeconds 300 -ExposureSec 0.001
+
+# Short throughput-independence matrix. PreviewFpsList=0 means MAX.
+.\scripts\qualify_windows_beta.ps1 -BuildDir build\windows-observatory-vs2022 -Mode PreviewMatrix -MatrixDurationSeconds 30
+```
+
+The script writes JSON/CSV, node logs, runtime diagnostics, SER files and sidecars below a timestamped `evidence/hil/beta_runtime_*` directory. Passing this harness is **not** claimed by source inspection; the physical Windows/QHY run remains a HIL gate.

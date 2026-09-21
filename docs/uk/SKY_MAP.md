@@ -5,7 +5,7 @@
 
 # Sky Map — offline-навігація та кадрування
 
-> Поточний synchronized snapshot: **v0.2.10.60 (2026-09-14)**. Observable Sky overlay описано в `OBSERVABLE_SKY_REGION.md`.
+> Поточний synchronized snapshot: **v0.2.10.61 (2026-09-15)**. Observable Sky overlay описано в `OBSERVABLE_SKY_REGION.md`.
 
 
 **Додано:** v0.2.10.51  

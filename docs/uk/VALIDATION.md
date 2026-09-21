@@ -1,7 +1,30 @@
-# План валідації — v0.2.10.60
+> **v0.2.10.61-buildfix4 Windows/UI qualification update (2026-09-21):** поточний repository тепер проходить fresh Windows x64 build з Qt 6.10 і Visual Studio 2026/MSVC 19.51 після Qt-discovery, header-contract, ZWO EAF import-ABI та Scheduler link fixes. Перебудований OpenAstroSuite запускається; надані скриншоти класу 1920×1080 підтверджують Adaptive Desktop shell для Devices, Live/Finder, Capture/Solve, Mount & Guide, Focus, Alignment, Scheduler, Operations, OAL Server і Profile. Довгі Context-панелі прокручуються всередині панелі, а головне вікно вміщується на поточному дисплеї. Отже v0.2.10.61-buildfix4 тепер **fresh-Windows-build-qualified і current-display UI-HIL-positive**. Ширша матриця resolution/DPI/persistence та physical-device workflow HIL ще pending. Static regression лишається **91/91 PASS**.
 
-**Snapshot:** 2026-09-14  
+> **v0.2.10.61-buildfix4 (2026-09-18):** Windows link на 85/95 виявив відсутнє визначення `ApplicationController::setObservationPlan()`. Реалізацію відновлено разом із persistence/resume semantics; static regression 91/91 PASS. Наступний v0.2.10.61-buildfix4 fresh Windows build успішний 2026-09-21.
+
+# План валідації — v0.2.10.61
+
+**Snapshot:** 2026-09-21  
 **Master checklist:** `CURRENT_CHECKLIST.md`
+
+> **Post-buildfix4 HIL tooling delta (2026-09-21):** `scripts/qualify_windows_beta.ps1` тепер автоматизує native Canon/ZWO EAF registry loader gate, збір QHY camera-max/Preview-60 telemetry, точну перевірку `recordFrames == SER header == sidecar` після штатної зупинки Live View та матрицю throughput Preview 15/30/60/MAX. `ApplicationController` тепер зберігає фінальні Live View counters у `cancelled` operation result. Це лише source/static tooling; нового physical HIL PASS поки не заявлено.
+
+## v0.2.10.61-buildfix4 Windows build + Adaptive Desktop UI HIL — 2026-09-21
+
+- Fresh Windows x64 configure/build: **PASS** with Qt 6.10 + Visual Studio 2026/MSVC 19.51.
+- Previous Qt discovery, `HorizontalCoord` header, ZWO EAF I386 import-library and missing `setObservationPlan()` linker blockers are all past the successful build.
+- Rebuilt OpenAstroSuite runtime: **PASS** on the current desktop viewport.
+- 10 screenshots (1919 px wide, ~1030 px high) cover Devices, Live/Finder, Capture/Solve, Mount & Guide, Focus, Alignment, Scheduler, Operations, OAL Server and Profile/Sky Map.
+- Long Context panels visibly scroll inside the panel.
+- Strict Night presentation remains compatible with Adaptive Desktop.
+- Evidence: `../evidence/hil/adaptive_desktop_2026-09-21/`.
+- Remaining UI acceptance: other resolutions, 100/125/150% scaling, persistence, Workspace-only and dock restore.
+
+
+## Adaptive Desktop Layout v0.2.10.61
+
+Static guard: `tools/adaptive_desktop_layout_check.py`. Fresh Windows HIL має охопити 1366×768, 1600×900, 1920×1080 і 2560×1440 з типовими 100/125/150% scaling, hide/restore панелей, docked Log, Compact, Workspace-only, restart persistence та Night/Strict themes. Source/static qualification не замінює цей screen-size HIL.
+
 
 ## Gate R — Restricted-sky source gate — ✅ STATIC / 🟡 HIL
 
@@ -10,11 +33,11 @@
 - Реалізовано Observable Sky two-corner persistence, north-wrap, Sky Map overlay та local/remote API.
 - За увімкненої policy automated GOTO reject працює для synchronous та async path.
 - Scheduler відкладає цілі поза region лише на безпечних acquisition boundaries; manual joystick не обмежується.
-- Далі потрібні fresh Windows `.60` build + real-mount/real-sky HIL.
+- Fresh Windows build gate закритий через current buildfix4; далі потрібен real-mount/real-sky HIL.
 
 ## Gate 0 — current Windows build qualification — ✅ ЗАКРИТО
 
-Остання повністю задокументована fresh Windows x64/MSVC build-qualified база — v0.2.10.58-buildfix9. v0.2.10.59 runtime/HIL-positive для Night Vision; v0.2.10.60 ще потребує власного fresh build.
+Поточна fresh Windows x64/MSVC build-qualified база — v0.2.10.61-buildfix4 (2026-09-21). Night Vision baseline HIL-positive; Adaptive Desktop current-display UI HIL-positive.
 
 Підтверджено host log 2026-09-08:
 
@@ -97,12 +120,16 @@
 - Один native physical camera не можна призначити одночасно Main і Guide.
 - Native drivers — default; INDI — optional/OFF by default.
 
-## Static evidence `.58`
+## Поточний static evidence — v0.2.10.61
 
-- General repository Python/static matrix: **75/75 PASS**.
-- WebRTC transport: **43/43 PASS**.
-- High-rate/Dual-Live: **43/43 PASS**.
+- Повна repository Python/static matrix: **91/91 PASS**.
+- Adaptive Desktop Layout guard: **39/39 PASS**.
+- Retained WebRTC transport: **43/43 PASS**.
+- Retained high-rate/Dual-Live: **43/43 PASS**.
 - Vendor runtime PE-machine та Canon pairing targeted guards: PASS.
+
+Історичний `.58` evidence лишається у відповідних release/evidence records.
+
 
 Static checks не замінюють HIL gates вище.
 
@@ -137,3 +164,29 @@ HIL update 2026-09-10:
 - `docs/openapi.yaml` успішно parse-иться як OpenAPI 3.x з новими Assisted Polar / Observable Sky routes і schema `observableSky` у profile.
 - Frozen `src/core/mount_geometry.cpp` та `drivers/eqdrive/oal_driver_eqdrive.cpp` byte-identical до бази v0.2.10.59 HIL1.
 - Це **лише source/static qualification**: до build/HIL-qualified статусу v0.2.10.60 ще потрібні fresh Windows build і real mount/sky HIL.
+
+
+## Static qualification v0.2.10.61 — 2026-09-15
+
+- 87/87 Python regression scripts PASS на фінальному source tree.
+- Dedicated Adaptive Desktop Layout guard: 39/39 assertions PASS.
+- Navigation | Workspace | Context shell, scrollable Context pages, dockable Log, Compact mode, Workspace-only mode та QSettings persistence покриті static guards.
+- Frozen `src/core/mount_geometry.cpp` та `drivers/eqdrive/oal_driver_eqdrive.cpp` зберігають HIL-qualified v9 hashes.
+- Це **лише source/static qualification**: потрібні fresh Windows build та HIL matrix 1366×768 / 1600×900 / 1920×1080 / 2560×1440 і 100/125/150% scaling до build/UI-qualified статусу v0.2.10.61.
+
+
+## Windows Qt discovery buildfix — 2026-09-17
+
+Зафіксована помилка: Qt Creator передавав порожній `CMAKE_PREFIX_PATH`, а raw user preset продовжував посилатися на Qt prefix, який CMake не міг використати. Build system тепер імпортує `OAS_QT_ROOT` з `.oal/native-deps-windows-x64.json`, fallback-ить на `.oal/native-qt-windows-x64.json`, перевіряє повний набір Qt module configs, сканує `C:/Qt/*/msvc*_64` та per-user Qt cache OAL і явно задає `Qt6_DIR`. `scripts/build_windows.ps1` передає `OAS_QT_ROOT` та знаходить актуальні Visual Studio C++ tools через `vswhere` перед legacy fallback paths.
+
+Static guard: `tests/windows_qt_discovery_smoke.py`. Повна Python regression matrix repository після buildfix: **90/90 PASS**. Наступний v0.2.10.61-buildfix4 Windows configure/build успішний 2026-09-21.
+
+
+## Windows header self-containment buildfix2 — 2026-09-17
+
+Fresh Windows configure з Qt 6.10 і Visual Studio 2026 пройшов до compilation. MSVC/MOC виявив, що `src/core/application_controller.h` використовував `std::optional<HorizontalCoord>` без прямого include `core/equatorial_frames.h`. Header тепер self-contained: додано defining include та явні `<optional>`/`<vector>`. Static guard: `tests/application_controller_header_smoke.py`. Повна Python regression matrix після fix: **90/90 PASS**. Наступний v0.2.10.61-buildfix4 fresh Windows build успішний 2026-09-21.
+
+
+## Windows ZWO EAF import-library ABI buildfix3 — 2026-09-18
+
+Fresh Windows configure з Qt 6.10 / Visual Studio 2026 завершився успішно. Build пройшов попередні Qt/header blockers і дійшов до link `oal_driver_zwo_eaf.dll`, де MSVC однозначно повідомив `LNK4272: library machine type 'x86' conflicts with target machine type 'x64'` для staged `EAF_focuser.lib`. Buildfix3 додає CMake-перевірку COFF machine самої `.lib` через active MSVC linker/dump mode, автоматичне відновлення на machine-correct AMD64 DLL import library та pair-check runtime DLL. Windows vendor bootstrap отримав ту саму COFF validation і більше не використовує `Release` як архітектурний сигнал для `.lib`. Static guard: `tools/windows_zwo_eaf_import_abi_check.py` (**24 assertions PASS**). Повна Python regression matrix: **90/90 PASS**. Наступний v0.2.10.61-buildfix4 fresh Windows build успішний 2026-09-21.

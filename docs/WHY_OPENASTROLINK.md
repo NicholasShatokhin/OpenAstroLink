@@ -1,6 +1,6 @@
 # Why OpenAstroLink exists
 
-> Canonical public rationale for OpenAstroLink / OpenAstroSuite. Current development checkpoint: **v0.2.10.58-buildfix9**.
+> Canonical public rationale for OpenAstroLink / OpenAstroSuite. Current development checkpoint: **v0.2.10.61-buildfix4**.
 
 ## What OpenAstroLink is
 

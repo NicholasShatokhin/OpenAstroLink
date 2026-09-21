@@ -11,7 +11,7 @@ assert 'std::min(kWebRtcFragmentPayload,remaining)' in ws
 assert 'EAF_focuser-static.lib' in ps
 assert "-notmatch '(?i)(^|[-_])static([-. _]|$)'" in ps
 assert 'NAMES EAF_focuser EAFFocuser EAFFocuser.bin' in cm
-assert 'ZWO EAF: replaced static archive with DLL import library' in cm
-assert 'EAF_focuser.lib EAFFocuser.lib' in cm
+assert 'ZWO EAF: replaced ${_oas_zwo_eaf_recovery_reason} with ${_oas_zwo_eaf_expected_machine} DLL import library' in cm
+assert 'EAF_focuser.lib' in cm and 'EAFFocuser.lib' in cm
 assert 'ZWO_EAF_RUNTIME_DIR' in cm and 'paired with import library' in cm
 print('WINDOWS_BUILDFIX5_CHECK_PASS')

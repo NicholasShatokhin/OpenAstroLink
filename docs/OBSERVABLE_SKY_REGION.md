@@ -1,6 +1,6 @@
 # Observable Sky Region
 
-Status: **v0.2.10.60 source/static-qualified; fresh Windows build and HIL pending.**
+Status: **included in fresh-Windows-build-qualified v0.2.10.61-buildfix4; real-mount/real-sky HIL pending.**
 
 ## Purpose
 

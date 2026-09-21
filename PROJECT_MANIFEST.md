@@ -1,4 +1,18 @@
+> **v0.2.10.61-buildfix4 Windows/UI qualification update (2026-09-21):** the current repository now completes a fresh Windows x64 build with Qt 6.10 and Visual Studio 2026/MSVC 19.51 after the Qt-discovery, header-contract, ZWO EAF import-ABI and Scheduler link fixes. The rebuilt OpenAstroSuite launches and the supplied 1920×1080-class screenshots confirm the Adaptive Desktop shell across Devices, Live/Finder, Capture/Solve, Mount & Guide, Focus, Alignment, Scheduler, Operations, OAL Server and Profile. Long Context pages scroll inside the panel and the main application fits the current display. v0.2.10.61-buildfix4 is therefore **fresh-Windows-build-qualified and current-display UI-HIL-positive**. The broader resolution/DPI/persistence matrix and physical-device workflow HIL remain pending. Static regression remains **91/91 PASS**.
+
+> **Windows buildfix3 (2026-09-18):** current `.61` Windows configure is green on Qt 6.10 / Visual Studio 2026. The last observed build blocker was an I386 ZWO EAF import library staged into the AMD64 SDK; CMake/bootstrap now validate actual COFF `.lib` machine and recover to an AMD64 import library. Static matrix на тому checkpoint: 90/90 PASS; наступний v0.2.10.61-buildfix4 Windows build успішний 2026-09-21.
+
 > **Night Vision HIL update (2026-09-10):** v0.2.10.59 Night Vision / Strict Night Mode and black→red monochrome Live View are Windows HIL-positive. Capture/solve image pixels remain in their original palette. Pending: restart persistence, true-colour UVC protection and RAW/Bayer Debayer gating. Last fully logged fresh-clean Windows build-qualified base: v0.2.10.58-buildfix9.
+
+## v0.2.10.61
+
+- Core/source version: `0.2.10.61`; snapshot date: `2026-09-21`.
+- Reworked the Qt Widgets desktop shell as Navigation | Main workspace | Context inspector.
+- All long workflow control pages are scrollable; preview minimums no longer force the whole main window beyond laptop screens.
+- Navigation, Context and the dockable Log can be hidden; Compact and Workspace-only (`Ctrl+Shift+Space`) modes are available.
+- Window geometry, splitter, dock/panel visibility, current context/workspace and layout mode persist through QSettings.
+- Node/API/capture/WebRTC/Scheduler semantics and frozen mount geometry v9 are unchanged.
+- Qualification: 91/91 static regression scripts PASS; fresh Windows build PASS; current-display Adaptive Desktop UI HIL PASS; multi-resolution/DPI matrix pending.
 
 ## v0.2.10.60
 
@@ -8,7 +22,7 @@
 - Scheduler transitions only at completed exposure/SER boundaries; no active science acquisition is aborted merely because a target crosses the visibility boundary.
 - Manual joystick remains available outside Observable Sky for calibration/recovery; hard raw-axis/mechanical safety remains a separate mechanism.
 - New API endpoints expose Assisted Polar sample/estimate and Observable Sky corner/clear operations to remote clients.
-- Qualification: source/static-qualified; fresh Windows build and real-sky/mount HIL pending. Last fully logged clean Windows build remains `v0.2.10.58-buildfix9`; Night Vision `.59` is Windows runtime/HIL-positive.
+- Qualification: compile/build-qualified through v0.2.10.61-buildfix4; real-sky/mount HIL pending. Current clean Windows build-qualified checkpoint is `v0.2.10.61-buildfix4` (2026-09-21); Night Vision `.59` remains Windows runtime/HIL-positive.
 - Frozen direct-MC mount geometry v9 is unchanged.
 
 ## v0.2.10.59
@@ -81,7 +95,7 @@
 - `scripts/build_windows.ps1` loads `vcvars64` automatically and locates Ninja from `PATH` or the Visual Studio CMake-tools installation. Raw presets should be run from an x64 MSVC Developer Command Prompt.
 - Raspberry Pi cross presets hosted on Windows remain GNU/Ninja and are unchanged.
 
-# Project manifest — OpenAstroSuite / OpenAstroLink v0.2.10.60
+# Project manifest — OpenAstroSuite / OpenAstroLink v0.2.10.61
 
 ## v0.2.10.49
 

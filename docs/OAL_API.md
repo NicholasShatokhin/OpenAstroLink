@@ -14,11 +14,11 @@ Added in v0.2.10.60:
 
 # OpenAstroLink HTTP API — v0.2.10.47 reference implementation
 
-> Current synchronized snapshot: **v0.2.10.60 (2026-09-14)**. `openapi.yaml` is versioned 0.2.10.60.
+> Current synchronized snapshot: **v0.2.10.61 (2026-09-15)**. `openapi.yaml` is versioned 0.2.10.61.
 
 
 
-> **Current development checkpoint:** v0.2.10.58-buildfix9. Native OAL drivers are default and INDI is opt-in. `openapi.yaml` remains the machine-readable HTTP contract and may carry an earlier API document version while pre-1.0 interfaces evolve.
+> **Current development checkpoint:** v0.2.10.61-buildfix4. Native OAL drivers are default and INDI is opt-in. `openapi.yaml` remains the machine-readable HTTP contract and may carry an earlier API document version while pre-1.0 interfaces evolve.
 
 The transitional envelope remains:
 

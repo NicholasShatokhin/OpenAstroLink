@@ -1,6 +1,8 @@
-# Documentation index — OpenAstroLink v0.2.10.60
+# Documentation index — OpenAstroLink v0.2.10.61
 
-> Current synchronized snapshot: **v0.2.10.60 (2026-09-14)**.
+- `ADAPTIVE_DESKTOP_LAYOUT.md` — desktop Navigation / Workspace / Context architecture, compact/workspace-only modes and UI HIL matrix.
+- `RELEASE_0.2.10.61.md` — current adaptive-desktop source checkpoint.
+> Current synchronized snapshot: **v0.2.10.61-buildfix3 (2026-09-18)**.
 
 English documents are canonical. Ukrainian mirrors live under `docs/uk/`.
 
@@ -9,7 +11,7 @@ English documents are canonical. Ukrainian mirrors live under `docs/uk/`.
 - `../CURRENT_STATUS.md` — frozen current qualification state.
 - `../START_HERE.md` — short entry point.
 - `CURRENT_CHECKLIST.md` — complete current master checklist and Beta blockers.
-- `RELEASE_0.2.10.60.md` — current release/development checkpoint.
+- `RELEASE_0.2.10.61.md` — current release/development checkpoint.
 - `ASSISTED_POLAR_ALIGNMENT.md` — manual-recenter/plate-solve restricted-sky polar-alignment workflow.
 - `OBSERVABLE_SKY_REGION.md` — operator-calibrated visible-sky region and Scheduler/GOTO policy.
 - `NEW_CHAT_HANDOFF.md` — detailed continuation context.
@@ -65,13 +67,14 @@ English documents are canonical. Ukrainian mirrors live under `docs/uk/`.
 - `RPI_NODE.md`
 - `RPI_FIRST_HARDWARE.md`
 - `BUILD_PLATFORMS.md`
+- `BUILD_WINDOWS_ZWO_EAF_ABI.md` — Windows COFF-machine validation and recovery for ZWO EAF import libraries.
 
 ## History
 
 - `CONSOLIDATION_NOTES.md`
 - `RELEASE_0.2.10.50.md` … `RELEASE_0.2.10.58.md`
 
-Historical release notes are retained as provenance. Current qualification claims are defined by `../CURRENT_STATUS.md`, `STATUS.md`, `CURRENT_CHECKLIST.md`, `RELEASE_0.2.10.58.md`, and `VALIDATION.md`.
+Historical release notes are retained as provenance. Current qualification claims are defined by `../CURRENT_STATUS.md`, `STATUS.md`, `CURRENT_CHECKLIST.md`, `RELEASE_0.2.10.61.md`, and `VALIDATION.md`.
 
 ## GUI / presentation
 

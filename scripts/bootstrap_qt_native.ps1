@@ -37,14 +37,14 @@ $candidates.Add("$DestRoot\$Version\msvc2022_64")
 $candidates.Add("C:\Qt\$Version\msvc2022_64")
 if (Test-Path 'C:\Qt') {
     Get-ChildItem 'C:\Qt' -Directory -ErrorAction SilentlyContinue | Sort-Object Name -Descending | ForEach-Object {
-        $p = Join-Path $_.FullName 'msvc2022_64'
-        if (Test-Path $p) { $candidates.Add($p) }
+        $kits = @(Get-ChildItem $_.FullName -Directory -Filter 'msvc*_64' -ErrorAction SilentlyContinue)
+        foreach ($kit in $kits) { $candidates.Add($kit.FullName) }
     }
 }
 if (Test-Path $DestRoot) {
     Get-ChildItem $DestRoot -Directory -ErrorAction SilentlyContinue | Sort-Object Name -Descending | ForEach-Object {
-        $p = Join-Path $_.FullName 'msvc2022_64'
-        if (Test-Path $p) { $candidates.Add($p) }
+        $kits = @(Get-ChildItem $_.FullName -Directory -Filter 'msvc*_64' -ErrorAction SilentlyContinue)
+        foreach ($kit in $kits) { $candidates.Add($kit.FullName) }
     }
 }
 

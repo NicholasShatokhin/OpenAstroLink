@@ -1,6 +1,6 @@
 ## v0.2.10.53 implementation boundary
 
-> Поточний synchronized snapshot: **v0.2.10.58-buildfix9 (2026-09-09)**. Див. `STATUS.md`, `CURRENT_CHECKLIST.md` та `RELEASE_0.2.10.58.md` щодо current qualification boundaries.
+> Поточний synchronized snapshot: **v0.2.10.61-buildfix4 (2026-09-21)**. Fresh Windows x64 build і базовий Adaptive Desktop UI HIL позитивні; physical-device/restricted-sky workflow HIL лишається pending там, де це зазначено. Див. `STATUS.md`, `CURRENT_CHECKLIST.md` та `RELEASE_0.2.10.61.md`.
 
 
 Protocol/driver model лишається native-first, INDI — opt-in compatibility. Cross-platform build qualification охоплює Windows x64, Linux x86_64 та Raspberry Pi/Linux ARM64 node targets. Direct-MC mount coordinate model v9 HIL-qualified і незмінений; EQDrive transport більше не має прихованого тимчасового sky-GOTO qualification envelope. Operator safety належить Core/profile policy, raw-axis calls мають явний mechanical guard.

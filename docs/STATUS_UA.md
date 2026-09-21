@@ -1,23 +1,35 @@
-> v0.2.10.60 додає Assisted Polar Alignment через manual-recenter/plate-solve samples та persisted Observable Sky Region із Sky Map overlay, optional automated-GOTO policy і Scheduler deferral на межі завершеного exposure/SER. `.60` source/static-qualified; fresh Windows build і real-sky/mount HIL pending.
+> **Post-buildfix4 runtime-qualification tooling (2026-09-21):** authoritative source тепер містить `scripts/qualify_windows_beta.ps1` і фінальну telemetry у `cancelled` Live View operation results. Це закриває прогалину вимірювання/evidence для Beta gates 1–4, але **не** є новим Windows build або physical HIL PASS; buildfix4 лишається останнім кваліфікованим binary checkpoint.
 
-# Поточний стан — OpenAstroLink / OpenAstroSuite v0.2.10.60
+> **v0.2.10.61-buildfix4 Windows/UI qualification update (2026-09-21):** поточний repository тепер проходить fresh Windows x64 build з Qt 6.10 і Visual Studio 2026/MSVC 19.51 після Qt-discovery, header-contract, ZWO EAF import-ABI та Scheduler link fixes. Перебудований OpenAstroSuite запускається; надані скриншоти класу 1920×1080 підтверджують Adaptive Desktop shell для Devices, Live/Finder, Capture/Solve, Mount & Guide, Focus, Alignment, Scheduler, Operations, OAL Server і Profile. Довгі Context-панелі прокручуються всередині панелі, а головне вікно вміщується на поточному дисплеї. Отже v0.2.10.61-buildfix4 тепер **fresh-Windows-build-qualified і current-display UI-HIL-positive**. Ширша матриця resolution/DPI/persistence та physical-device workflow HIL ще pending. Static regression лишається **91/91 PASS**.
 
-**Дата snapshot:** 2026-09-14  
-**Core/source version:** `0.2.10.60`  
+> **Windows buildfix3 (2026-09-18):** Qt discovery і `HorizontalCoord` header issue вже пройдені на реальному configure/compile. Останній Windows build дійшов до ZWO EAF linking і виявив I386 `EAF_focuser.lib` у staged x64 SDK. CMake/bootstrap тепер перевіряють COFF machine `.lib` archives та відновлюють verified AMD64 import library. Static matrix: **90/90 PASS**.
+
+> Buildfix 2026-09-17: Windows Qt discovery тепер стійкий до порожнього `CMAKE_PREFIX_PATH` у Qt Creator або stale path у preset. OAL сам знаходить/валідує `OAS_QT_ROOT`, явно задає `Qt6_DIR` і сканує всі `msvc*_64` kits. Static regression: 88/88 PASS.
+
+> v0.2.10.61 перебудовує desktop Qt Widgets GUI у Navigation | Main workspace | Context, робить усі довгі control pages scrollable, переносить Log у dock і додає persistent Compact/Workspace-only modes. `.61` fresh-Windows-build-qualified і current-display UI-HIL-positive; ширша multi-resolution/DPI/persistence HIL ще pending.
+
+> v0.2.10.60 додала Assisted Polar Alignment через manual-recenter/plate-solve samples та persisted Observable Sky Region із Sky Map overlay, optional automated-GOTO policy і Scheduler deferral на межі завершеного exposure/SER. Функціонал `.60` compile/build-qualified через v0.2.10.61-buildfix4; real-sky/mount HIL ще pending.
+
+# Поточний стан — OpenAstroLink / OpenAstroSuite v0.2.10.61
+
+**Дата snapshot:** 2026-09-15  
+**Core/source version:** `0.2.10.61`  
 **Windows qualification checkpoint:** `buildfix9`  
 **Master checklist:** `uk/CURRENT_CHECKLIST.md`
 
-## v0.2.10.60 headline
+## v0.2.10.61 headline
 
-Новий restricted-sky workflow дозволяє набирати ручні sample після GOTO і joystick-centering, оцінювати signed Alt/Az polar correction через локальний 3-D fit та показувати RMS/span/confidence. Observable Sky Region задається двома поточними напрямками Alt/Az, зберігається в telescope profile, показується на Sky Map і може використовуватися як visibility constraint для automated GOTO та Scheduler. Manual joystick не обмежується цією зоною; mechanical guard лишається окремим hard-safety layer.
+Desktop Qt Widgets GUI тепер побудований як **Navigation | Main workspace | Context inspector**. Довгі workflow pages прокручуються замість розширення головного вікна, Log винесений у dock, Navigation/Context можна приховати, а Compact і Workspace-only режими зберігаються разом із splitter/window state. Assisted Polar / Observable Sky із v0.2.10.60 не змінювалися.
 
 ## Головний поточний результат
 
-Точне поточне Windows x64/MSVC observatory tree тепер успішно конфігурується і збирається з WebRTC через `libdatachannel 0.24.5`. CMake stage-ить WebRTC runtime DLL, виправляє ZWO EAF linkage на DLL import library, перевіряє PE-архітектуру vendor DLL і жорстко спарює AMD64 Canon `EDSDK_64/Library/EDSDK.lib` з відповідним `EDSDK_64/Dll`. Фінальна збірка доходить до `Linking CXX executable OpenAstroSuite.exe` без compiler/link errors.
+Поточне Windows x64/MSVC build-qualified дерево — `v0.2.10.61-buildfix4` (2026-09-21): Qt 6.10, Visual Studio 2026/MSVC 19.51, WebRTC через `libdatachannel 0.24.5`, успішний full build і позитивний Adaptive Desktop current-display UI HIL. CMake stage-ить WebRTC runtime DLL, виправляє ZWO EAF linkage на DLL import library, перевіряє PE-архітектуру vendor DLL і жорстко спарює AMD64 Canon `EDSDK_64/Library/EDSDK.lib` з відповідним `EDSDK_64/Dll`. Фінальна збірка доходить до `Linking CXX executable OpenAstroSuite.exe` без compiler/link errors.
 
-Отже старий blocker **clean Windows build** закритий. Найближчий runtime gate — запустити node саме з buildfix9 і вимагати, щоб `oal.canon` та `oal.zwo.eaf` завантажилися в native registry без Win32 error 193. Після цього переходимо до WebRTC/QHY high-rate/Dual-Live HIL.
+Історичний blocker **clean Windows build** закритий на current buildfix4 tree. Fresh Windows build gate v0.2.10.61 закритий на buildfix4. Для UI лишається ширша resolution/DPI/persistence matrix; runtime device/WebRTC/QHY qualification продовжується на тому самому current tree.
 
 ## Фізично/build підтверджено
+
+- ✅ Adaptive Desktop v0.2.10.61-buildfix4 fresh Windows build + current-display UI HIL; evidence: `evidence/hil/adaptive_desktop_2026-09-21/`.
 
 - ✅ Fresh Windows x64/MSVC configure 2026-09-08 з `OAL WebRTC preview transport: enabled (LibDataChannel::LibDataChannel)`.
 - ✅ WebRTC runtime staging: п'ять non-CRT DLL із per-user vcpkg runtime staged у build.
@@ -36,15 +48,17 @@
 
 ## Найближчий runtime/HIL
 
-1. Запустити buildfix9 node і вимагати `oal.canon` + `oal.zwo.eaf` у native registry без `ERROR_BAD_EXE_FORMAT` / `%1 is not a valid Win32 application`.
-2. Підтвердити, що Live View telemetry показує actual `webrtc-datachannel`, а не лише `/video` fallback.
-3. QHY short-exposure HIL: `Capture FPS=MAX`, `Preview=60`; виміряти capture/record/preview FPS і drop counters.
-4. SER 5–10 хв з `recordDropped=0`, потім звірити AutoStakkert frame count з telemetry/sidecar.
-5. Preview 15/30/60/MAX під час recording; preview policy не має знижувати acquisition/recording throughput.
-6. Main + Guide Dual Live на двох physical cameras з independent exposure/gain/rates і per-role WebRTC fallback.
-7. 30–50 rapid direct-Wi-Fi manual press/release/direction changes; жодного ignored press або continued motion after release.
-8. Repeat Scene AF і sparse-scene still auto-exposure HIL; потім night star/HFR AF.
-9. Scheduler → ASTAP/recenter → planetary → mosaic → Polar Alignment → full supervised night.
+1. Продовжити Adaptive Desktop HIL на 1366×768–2560×1440 і типових 100/125/150% scaling; окремо перевірити restart persistence, Workspace-only та dock restore.
+
+2. Запустити buildfix9 node і вимагати `oal.canon` + `oal.zwo.eaf` у native registry без `ERROR_BAD_EXE_FORMAT` / `%1 is not a valid Win32 application`.
+3. Підтвердити, що Live View telemetry показує actual `webrtc-datachannel`, а не лише `/video` fallback.
+4. QHY short-exposure HIL: `Capture FPS=MAX`, `Preview=60`; виміряти capture/record/preview FPS і drop counters.
+5. SER 5–10 хв з `recordDropped=0`, потім звірити AutoStakkert frame count з telemetry/sidecar.
+6. Preview 15/30/60/MAX під час recording; preview policy не має знижувати acquisition/recording throughput.
+7. Main + Guide Dual Live на двох physical cameras з independent exposure/gain/rates і per-role WebRTC fallback.
+8. 30–50 rapid direct-Wi-Fi manual press/release/direction changes; жодного ignored press або continued motion after release.
+9. Repeat Scene AF і sparse-scene still auto-exposure HIL; потім night star/HFR AF.
+10. Scheduler → ASTAP/recenter → planetary → mosaic → Polar Alignment → full supervised night.
 
 ## High-rate/WebRTC architecture
 
@@ -56,7 +70,7 @@
 - OALW v1 fragments несуть наявний OALV/JPEG packet. RTP H.264/H.265/AV1 media tracks ще не реалізовані.
 - Slow networking може drop-ати preview; SER recording не має silently drop-атися.
 
-Static branch evidence: **75/75 general scripts PASS**, **43/43 WebRTC PASS**, **43/43 high-rate/Dual-Live PASS**.
+Current v0.2.10.61 static evidence: **91/91 repository regression scripts PASS**, including **39/39 Adaptive Desktop Layout**, **43/43 WebRTC**, and **43/43 high-rate/Dual-Live** checks.
 
 ## Реалізовано, але потрібен актуальний HIL
 

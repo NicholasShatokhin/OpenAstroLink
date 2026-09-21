@@ -1,15 +1,28 @@
-# OpenAstroLink roadmap — immediate execution after v0.2.10.60
+> **2026-09-21:** v0.2.10.61-buildfix4 fresh Windows build and baseline Adaptive Desktop runtime/UI HIL are closed. Immediate P0 is no longer build plumbing: physical-device/WebRTC/QHY qualification, Wi-Fi manual-control robustness, Scene AF/auto-exposure, and end-to-end Scheduler/Astrometry/Planetary/Mosaic/Polar HIL. The multi-resolution/DPI desktop matrix remains UI hardening but does not reopen the old compile blocker.
 
-**Snapshot:** 2026-09-14  
+# OpenAstroLink roadmap — immediate execution after v0.2.10.61
+
+**Snapshot:** 2026-09-21  
 **Master checklist:** `CURRENT_CHECKLIST.md`
 
 The previous `fresh Windows build` blocker is closed. The exact current Windows x64/MSVC build now configures and links successfully with WebRTC enabled, WebRTC runtime staging active, ZWO EAF using the correct DLL import library, and Canon EDSDK locked to the AMD64 `EDSDK_64` runtime pair.
 
 The immediate program is now **runtime/HIL qualification**, not another broad architecture rewrite.
 
+## v0.2.10.61 adaptive-desktop acceptance
+
+1. Fresh Windows configure/build of `.61`.
+2. Verify 1366×768, 1600×900, 1920×1080 and 2560×1440 layouts.
+3. Repeat representative checks at 100%, 125% and 150% Windows scaling.
+4. Verify Navigation and Context hide/restore without shrinking or clipping the central workspace.
+5. Verify Compact mode and Workspace-only mode, including `Ctrl+Shift+Space`.
+6. Verify Log dock hide/show and restore.
+7. Restart and require geometry, splitter positions, selected workspace/context and layout mode to persist.
+8. Repeat in Normal, Night Vision and Strict Night Mode.
+
 ## v0.2.10.60 restricted-sky acceptance
 
-1. Fresh Windows configure/build of `.60`.
+1. Fresh Windows configure/build of `.60` functionality as part of the current `.61` tree.
 2. Assisted Polar: 3–5 manual-recenter/plate-solve samples on real sky.
 3. Apply reported physical Alt/Az correction and repeat; error should decrease.
 4. Observable Sky: capture two corners and verify Sky Map overlay, including north-wrap if available.
@@ -18,7 +31,10 @@ The immediate program is now **runtime/HIL qualification**, not another broad ar
 7. Scheduler: let a target leave the region during FITS/SER; active acquisition must finish before deferral.
 8. Verify another due/visible target is selected, then deferred partial work can resume when visible again.
 
-## v0.2.10.58-buildfix9 execution order
+## v0.2.10.61-buildfix4 execution order
+
+
+Qualification helper: `scripts/qualify_windows_beta.ps1` captures gates 1–4 as JSON/CSV/SER evidence; use `-Mode Registry`, `-Mode QhyHighRate`, and `-Mode PreviewMatrix`. It does not replace the physical HIL requirement.
 
 1. Runtime-regression the native plugin registry: `oal.canon` and `oal.zwo.eaf` must load with no Win32 error 193.
 2. QHY high-rate HIL at short exposure: `Capture FPS=MAX`, `Preview=60`; record capture/record/preview FPS and drops.

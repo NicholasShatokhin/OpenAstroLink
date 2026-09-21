@@ -1,6 +1,6 @@
 # Навіщо існує OpenAstroLink
 
-> Канонічне публічне пояснення призначення OpenAstroLink / OpenAstroSuite. Поточний development checkpoint: **v0.2.10.58-buildfix9**.
+> Канонічне публічне пояснення призначення OpenAstroLink / OpenAstroSuite. Поточний development checkpoint: **v0.2.10.61-buildfix4**.
 
 ## Що таке OpenAstroLink
 

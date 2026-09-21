@@ -5,20 +5,23 @@ class QTimer;
 #include <QMainWindow>
 #include <QHash>
 
-class QComboBox; class QLineEdit; class QDoubleSpinBox; class QSpinBox; class QLabel; class QTextEdit; class QListWidget; class QGraphicsScene; class QGraphicsView; class QCheckBox; class QPushButton; class QTabWidget; class QDateTimeEdit;
+class QComboBox; class QLineEdit; class QDoubleSpinBox; class QSpinBox; class QLabel; class QTextEdit; class QListWidget; class QGraphicsScene; class QGraphicsView; class QCheckBox; class QPushButton; class QTabWidget; class QDateTimeEdit; class QSplitter; class QDockWidget; class QToolBar; class QAction; class QCloseEvent;
 
 namespace oas {
 class SkyMapWidget;
 class MainWindow final : public QMainWindow {
     Q_OBJECT
 public: explicit MainWindow(ObservatoryController *controller,QWidget *parent=nullptr);
+protected: void closeEvent(QCloseEvent *event) override;
 private:
     QWidget *buildDevicesTab(); QWidget *buildLiveFinderTab(); QWidget *buildCaptureTab(); QWidget *buildMountTab(); QWidget *buildFocusTab(); QWidget *buildPolarTab(); QWidget *buildSchedulerTab(); QWidget *buildOperationsTab(); QWidget *buildServerTab(); QWidget *buildProfileTab(); QWidget *buildSkyMapPanel();
     void appendLog(const QString&); void showError(const QString&); void updateAstrometryOverlay(); void updateStarMap(); void updateHistogram(const QImage &image,bool allowAutoApply=true); void renderCameraFrame(const QImage &image); void updateFinderWizardText();
     void applyTheme(UiTheme theme,bool persist=true); void refreshThemeDependentViews(); QImage displayPreviewImage(const QImage &image,bool debayered) const; QColor themeColor(const QColor &dayColor) const;
     void refreshMountStatus(); void refreshFocuserStatus(); void synchronizeMountCoordinatesFrom(const QString &system); void setAutofocusBusy(bool busy); void setCaptureBusy(bool busy); void setAdaptiveSolveBusy(bool busy); void setLiveViewBusy(bool busy);
     void updateMountStatusFromState(const QJsonObject &state); void updateFocuserStatusFromState(const QJsonObject &state); void updateDeviceStatusFromState(const QJsonObject &state); void updateOperation(const QJsonObject &operation); void updateSkyMapFromState(const QJsonObject &state); void refreshSkyMapContext(); void updateSkySelectionText();
+    QWidget *makeScrollableContext(QWidget *content); void applyCompactLayout(bool enabled,bool persist=true); void setWorkspaceOnly(bool enabled,bool persist=true); void selectWorkspace(int index,bool persist=true); void selectContext(int index,bool persist=true); void restoreDesktopLayout(); void persistDesktopLayout();
     ObservatoryController *c_{};
+    QSplitter *desktopSplitter_{}; QWidget *navigationPanel_{}; QWidget *contextPanel_{}; QListWidget *navigationList_{}; QLabel *contextTitle_{}; QDockWidget *logDock_{}; QToolBar *workspaceToolbar_{}; QAction *toggleNavigationAction_{}; QAction *toggleContextAction_{}; QAction *toggleLogAction_{}; QAction *compactLayoutAction_{}; QAction *workspaceOnlyAction_{}; QAction *workspaceImagingAction_{}; QAction *workspaceDualAction_{}; QAction *workspaceSkyAction_{}; bool compactLayout_{false}; bool workspaceOnly_{false}; bool preWorkspaceNavVisible_{true}; bool preWorkspaceContextVisible_{true}; bool preWorkspaceLogVisible_{true};
     QLabel *rawImage_{}; QLabel *astroImage_{}; QGraphicsScene *starScene_{}; QGraphicsView *starMapView_{}; QTextEdit *log_{}; QTabWidget *leftTabs_{}; SkyMapWidget *skyMap_{}; QLineEdit *skySearch_{}; QLabel *skySelection_{}; QLabel *skyFrameInfo_{}; QCheckBox *skyLabels_{}; QCheckBox *skyDsos_{}; QCheckBox *skyConstellations_{}; QCheckBox *skyShowSolvedFrame_{}; QCheckBox *skyShowMainFrame_{}; QCheckBox *skyShowGuideFrame_{}; QCheckBox *skyFrameLabels_{}; QCheckBox *skyPlannerGrid_{}; QDoubleSpinBox *skyMainRotation_{}; QDoubleSpinBox *skyGuideRotation_{}; QComboBox *skyStellariumFrameSource_{}; QLineEdit *stellariumRemoteUrl_{}; QTimer *skyMapTimer_{};
     QImage lastImage_;
     QComboBox *cameraBackend_{}; QLineEdit *cameraEndpoint_{}; QLabel *cameraDeviceStatus_{};

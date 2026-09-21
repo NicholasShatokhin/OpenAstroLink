@@ -11,16 +11,32 @@ $ErrorActionPreference = "Stop"
 $root = (Resolve-Path "$PSScriptRoot/..").Path
 Set-Location $root
 
+function Get-LatestVisualStudioPath {
+    $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+    if (Test-Path $vswhere) {
+        $path = & $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath 2>$null
+        if ($LASTEXITCODE -eq 0 -and $path) { return ($path | Select-Object -First 1).Trim() }
+    }
+    return $null
+}
+
 function Import-VcVars64 {
     $cl = Get-Command cl.exe -ErrorAction SilentlyContinue
     if ($cl -and $env:VCToolsInstallDir) { return }
-    $candidates = @(
+
+    $candidates = @()
+    $latestVs = Get-LatestVisualStudioPath
+    if ($latestVs) { $candidates += (Join-Path $latestVs 'VC\Auxiliary\Build\vcvars64.bat') }
+    $candidates += @(
+        "$env:ProgramFiles\Microsoft Visual Studio\18\Community\VC\Auxiliary\Build\vcvars64.bat",
+        "$env:ProgramFiles\Microsoft Visual Studio\18\Professional\VC\Auxiliary\Build\vcvars64.bat",
+        "$env:ProgramFiles\Microsoft Visual Studio\18\Enterprise\VC\Auxiliary\Build\vcvars64.bat",
         "$env:ProgramFiles\Microsoft Visual Studio\2022\Community\VC\Auxiliary\Build\vcvars64.bat",
         "$env:ProgramFiles\Microsoft Visual Studio\2022\Professional\VC\Auxiliary\Build\vcvars64.bat",
         "$env:ProgramFiles\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvars64.bat",
         "${env:ProgramFiles(x86)}\Microsoft Visual Studio\2022\BuildTools\VC\Auxiliary\Build\vcvars64.bat"
-    ) | Where-Object { $_ -and (Test-Path $_) }
-    if (-not $candidates) { throw "MSVC x64 environment not found. Install VS 2022 C++ tools." }
+    ) | Where-Object { $_ -and (Test-Path $_) } | Select-Object -Unique
+    if (-not $candidates) { throw "MSVC x64 environment not found. Install Visual Studio C++ tools (VS 2022 or newer)." }
     $vcvars = $candidates[0]
     Write-Host "Loading MSVC environment: $vcvars"
     $lines = & cmd.exe /s /c "`"call `"$vcvars`" >nul && set`""
@@ -34,12 +50,16 @@ Import-VcVars64
 
 function Ensure-Ninja {
     if (Get-Command ninja.exe -ErrorAction SilentlyContinue) { return }
-    $candidates = @(
+    $candidates = @()
+    $latestVs = Get-LatestVisualStudioPath
+    if ($latestVs) { $candidates += (Join-Path $latestVs 'Common7\IDE\CommonExtensions\Microsoft\CMake\Ninja\ninja.exe') }
+    $candidates += @(
+        "$env:ProgramFiles\Microsoft Visual Studio\18\Community\Common7\IDE\CommonExtensions\Microsoft\CMake\Ninja\ninja.exe",
         "$env:ProgramFiles\Microsoft Visual Studio\2022\Community\Common7\IDE\CommonExtensions\Microsoft\CMake\Ninja\ninja.exe",
         "$env:ProgramFiles\Microsoft Visual Studio\2022\Professional\Common7\IDE\CommonExtensions\Microsoft\CMake\Ninja\ninja.exe",
         "$env:ProgramFiles\Microsoft Visual Studio\2022\Enterprise\Common7\IDE\CommonExtensions\Microsoft\CMake\Ninja\ninja.exe",
         "${env:ProgramFiles(x86)}\Microsoft Visual Studio\2022\BuildTools\Common7\IDE\CommonExtensions\Microsoft\CMake\Ninja\ninja.exe"
-    ) | Where-Object { $_ -and (Test-Path $_) }
+    ) | Where-Object { $_ -and (Test-Path $_) } | Select-Object -Unique
     if ($candidates) {
         $dir = Split-Path -Parent $candidates[0]
         $env:PATH = "$dir;$env:PATH"
@@ -67,7 +87,7 @@ if (-not $NoAutoDeps) {
         & "$PSScriptRoot\bootstrap_native_dependencies.ps1" -QtVersion $QtVersion -QhyVersion $QhyVersion
     }
     $d = Get-Content $depRecord -Raw | ConvertFrom-Json
-    foreach ($name in @('CMAKE_PREFIX_PATH','OpenCV_DIR','LibDataChannel_DIR','QHYCCD_INCLUDE_DIR','QHYCCD_LIBRARY','QHYCCD_RUNTIME_DIR','QHYCCD_ROOT','ZWO_ASI_INCLUDE_DIR','ZWO_ASI_LIBRARY','ZWO_ASI_RUNTIME_DIR','ZWO_ASI_ROOT','ZWO_EAF_INCLUDE_DIR','ZWO_EAF_LIBRARY','ZWO_EAF_RUNTIME_DIR','ZWO_EAF_ROOT','CANON_EDSDK_INCLUDE_DIR','CANON_EDSDK_LIBRARY','CANON_EDSDK_RUNTIME_DIR','CANON_EDSDK_ROOT')) {
+    foreach ($name in @('OAS_QT_ROOT','CMAKE_PREFIX_PATH','OpenCV_DIR','LibDataChannel_DIR','QHYCCD_INCLUDE_DIR','QHYCCD_LIBRARY','QHYCCD_RUNTIME_DIR','QHYCCD_ROOT','ZWO_ASI_INCLUDE_DIR','ZWO_ASI_LIBRARY','ZWO_ASI_RUNTIME_DIR','ZWO_ASI_ROOT','ZWO_EAF_INCLUDE_DIR','ZWO_EAF_LIBRARY','ZWO_EAF_RUNTIME_DIR','ZWO_EAF_ROOT','CANON_EDSDK_INCLUDE_DIR','CANON_EDSDK_LIBRARY','CANON_EDSDK_RUNTIME_DIR','CANON_EDSDK_ROOT')) {
         $prop = $d.PSObject.Properties[$name]
         if ($prop -and $prop.Value) { $cmakeExtra += "-D${name}=$($prop.Value)" }
     }

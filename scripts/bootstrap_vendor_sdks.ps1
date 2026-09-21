@@ -56,6 +56,55 @@ function Get-PeMachine([string]$Path) {
     } catch { return 'ERROR' }
 }
 
+
+function Find-MsvcCoffDumpTool {
+    foreach ($name in @('dumpbin.exe','link.exe')) {
+        $cmd = Get-Command $name -ErrorAction SilentlyContinue
+        if ($cmd -and $cmd.Source) { return $cmd.Source }
+    }
+
+    $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
+    if (Test-Path $vswhere) {
+        $install = (& $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath 2>$null | Select-Object -First 1)
+        if ($install) {
+            $links = @(Get-ChildItem (Join-Path $install 'VC\Tools\MSVC') -Recurse -File -Filter link.exe -ErrorAction SilentlyContinue |
+                Where-Object { $_.FullName -match '(?i)\\bin\\Hostx64\\x64\\link\.exe$' } |
+                Sort-Object FullName -Descending)
+            if ($links.Count -gt 0) { return $links[0].FullName }
+        }
+    }
+    return $null
+}
+
+$script:MsvcCoffDumpTool = Find-MsvcCoffDumpTool
+
+function Get-CoffLibraryMachine([string]$Path) {
+    if (-not (Test-Path $Path)) { return 'MISSING' }
+    $tool = $script:MsvcCoffDumpTool
+    if (-not $tool) { return 'UNKNOWN_NO_DUMP_TOOL' }
+    try {
+        if ([IO.Path]::GetFileName($tool) -ieq 'dumpbin.exe') {
+            $text = (& $tool /headers $Path 2>&1 | Out-String)
+        } else {
+            $text = (& $tool /dump /headers $Path 2>&1 | Out-String)
+        }
+        $hasAmd64 = $text -match '(?im)(^|\s)8664\s+machine\s+\(x64\)|machine\s+\(x64\)'
+        $hasI386  = $text -match '(?im)(^|\s)14c\s+machine\s+\(x86\)|machine\s+\(x86\)'
+        $hasArm64 = $text -match '(?im)(^|\s)aa64\s+machine\s+\(arm64\)|machine\s+\(arm64\)'
+        $count = 0
+        if ($hasAmd64) { $count++ }
+        if ($hasI386)  { $count++ }
+        if ($hasArm64) { $count++ }
+        if ($count -gt 1) { return 'MIXED' }
+        if ($hasAmd64) { return 'AMD64' }
+        if ($hasI386)  { return 'I386' }
+        if ($hasArm64) { return 'ARM64' }
+        return 'UNKNOWN_DUMP_OUTPUT'
+    } catch {
+        return 'ERROR'
+    }
+}
+
 function Stage-ZwoWindows([string]$Kind, [string]$SearchRoot, [string]$Stage) {
     if ($Kind -eq 'ASI') {
         $headerName='ASICamera2.h'; $libPattern='ASICamera2.lib'; $dllPattern='ASICamera2.dll'
@@ -72,14 +121,28 @@ function Stage-ZwoWindows([string]$Kind, [string]$SearchRoot, [string]$Stage) {
         $preferred = @($libs | Where-Object { $_.Name -notmatch '(?i)(^|[-_])static([-. _]|$)' })
         if ($preferred.Count -gt 0) { $libs = $preferred }
     }
-    $l = $libs | Where-Object { $_.FullName -match '(?i)(x64|win64|[\\/]64[\\/]|Release)' } | Sort-Object @{Expression={ if ($_.Name -match '(?i)^EAF_focuser\.lib$') {0} else {1} }}, FullName | Select-Object -First 1
-    if (-not $l) { $l = $libs | Sort-Object @{Expression={ if ($_.Name -match '(?i)^EAF_focuser\.lib$') {0} else {1} }}, FullName | Select-Object -First 1 }
+    # A .lib is a COFF archive, not a PE image. Folder names such as
+    # Release/x64 are not authoritative: inspect the archive members themselves.
+    # This prevents an x86 EAF_focuser.lib from being staged into an AMD64 build.
+    $machineLibs = @($libs | ForEach-Object {
+        [pscustomobject]@{ File=$_; Machine=(Get-CoffLibraryMachine $_.FullName) }
+    })
+    foreach ($entry in $machineLibs) {
+        Write-Host ("ZWO {0} import library candidate: {1} [{2}]" -f $Kind, $entry.File.FullName, $entry.Machine)
+    }
+    $amd64Libs = @($machineLibs | Where-Object { $_.Machine -eq 'AMD64' } | ForEach-Object { $_.File })
+    $l = $amd64Libs | Where-Object { $_.FullName -match '(?i)(x64|win64|[\\/]64[\\/])' } |
+        Sort-Object @{Expression={ if ($_.Name -match '(?i)^EAF_focuser\.lib$') {0} else {1} }}, FullName | Select-Object -First 1
+    if (-not $l) { $l = $amd64Libs | Sort-Object @{Expression={ if ($_.Name -match '(?i)^EAF_focuser\.lib$') {0} else {1} }}, FullName | Select-Object -First 1 }
     $dlls = if ($Kind -eq 'ASI') { Get-ChildItem $SearchRoot -Recurse -File -Filter $dllPattern -ErrorAction SilentlyContinue } else { Get-ChildItem $SearchRoot -Recurse -File -ErrorAction SilentlyContinue | Where-Object { $_.Name -like $dllPattern } }
     # Validate the actual PE machine instead of trusting SDK folder names.
     $amd64Dlls = @($dlls | Where-Object { (Get-PeMachine $_.FullName) -eq 'AMD64' })
     $d = $amd64Dlls | Where-Object { $_.FullName -match '(?i)(x64|win64|[\/]64[\/]|Release)' } | Select-Object -First 1
     if (-not $d) { $d = $amd64Dlls | Select-Object -First 1 }
-    if (-not $h -or -not $l) { return $null }
+    if (-not $h -or -not $l) {
+        if ($h -and $libs -and -not $l) { Write-Warning "ZWO $Kind SDK found, but no AMD64 import library passed COFF machine validation under $SearchRoot" }
+        return $null
+    }
     Remove-Item -Recurse -Force $Stage -ErrorAction SilentlyContinue
     New-Item -ItemType Directory -Force -Path "$Stage\include", "$Stage\lib", "$Stage\bin" | Out-Null
     Copy-Item $h.FullName "$Stage\include\$headerName" -Force

@@ -1,10 +1,10 @@
 # Нативний Canon EOS — v0.2.10.5
 
-> Поточний synchronized snapshot: **v0.2.10.58-buildfix9 (2026-09-09)**. Див. `STATUS.md`, `CURRENT_CHECKLIST.md` та `RELEASE_0.2.10.58.md` щодо current qualification boundaries.
+> Поточний synchronized snapshot: **v0.2.10.61-buildfix4 (2026-09-21)**. Fresh Windows x64 build і базовий Adaptive Desktop UI HIL позитивні; physical-device/restricted-sky workflow HIL лишається pending там, де це зазначено. Див. `STATUS.md`, `CURRENT_CHECKLIST.md` та `RELEASE_0.2.10.61.md`.
 
 
 
-> **Поточний development checkpoint:** v0.2.10.58-buildfix9. `oal.canon` лишається native OAL. EDSDK підтримується на Windows і у валідованій Linux/ARM64 vendor-збірці; Linux також може використовувати selectable gphoto2 transport. Canon EDSDK надає користувач, OAL його автоматично не завантажує.
+> **Поточний development checkpoint:** v0.2.10.61-buildfix4. `oal.canon` лишається native OAL. EDSDK підтримується на Windows і у валідованій Linux/ARM64 vendor-збірці; Linux також може використовувати selectable gphoto2 transport. Canon EDSDK надає користувач, OAL його автоматично не завантажує.
 
 Канонічний документ: `../CANON_EOS.md`.
 

@@ -1,6 +1,6 @@
 # Assisted Polar Alignment — manual recenter workflow
 
-Status: **v0.2.10.60 source/static-qualified; Windows build and real-sky HIL pending.**
+Status: **included in fresh-Windows-build-qualified v0.2.10.61-buildfix4; real-mount/real-sky HIL pending.**
 
 ## Purpose
 

@@ -1,3 +1,5 @@
+> **v0.2.10.61-buildfix4 Windows/UI qualification update (2026-09-21):** fresh Windows x64 build PASS на Qt 6.10 + Visual Studio 2026/MSVC 19.51. OpenAstroSuite запускається; Adaptive Desktop на наданому viewport класу 1920×1080 має позитивний UI HIL, довгі Context pages прокручуються всередині панелі. Static regression **91/91 PASS**. Ширша resolution/DPI/persistence matrix і physical-device workflow HIL ще pending.
+
 # Оновлення стану — OpenAstroLink / OpenAstroSuite v0.2.10.58
 
 **Дата snapshot:** 2026-09-07  

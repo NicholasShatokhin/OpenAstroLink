@@ -10,7 +10,9 @@
 #include <QCheckBox>
 #include <QColor>
 #include <QComboBox>
+#include <QCloseEvent>
 #include <QDoubleSpinBox>
+#include <QDockWidget>
 #include <QFormLayout>
 #include <QFrame>
 #include <QGraphicsEllipseItem>
@@ -22,6 +24,7 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QListWidget>
+#include <QListWidgetItem>
 #include <QMessageBox>
 #include <QMenu>
 #include <QMenuBar>
@@ -32,14 +35,18 @@
 #include <QPushButton>
 #include <QSpinBox>
 #include <QScrollArea>
+#include <QScreen>
 #include <QSettings>
 #include <QStringList>
 #include <QUrl>
 #include <QStatusBar>
 #include <QSplitter>
+#include <QSizePolicy>
 #include <QSignalBlocker>
 #include <QStandardItemModel>
 #include <QTabWidget>
+#include <QTabBar>
+#include <QToolBar>
 #include <QTextEdit>
 #include <QVBoxLayout>
 #include <QTime>
@@ -117,18 +124,114 @@ static QPointF brightestRegion(const QImage &input,bool *valid,double *contrast)
     const double global=count?total/double(count):0.0;if(contrast)*contrast=best-global;if(best<global+2.0)return{};if(valid)*valid=true;
     return QPointF((bx+0.5*block)*sx/double(g.width()),(by+0.5*block)*sy/double(g.height()));
 }
-MainWindow::MainWindow(ObservatoryController*c,QWidget*p):QMainWindow(p),c_(c){uiTheme_=loadUiTheme();setWindowTitle("OpenAstroSuite / OpenAstroLink");resize(1500,900);statusBar()->showMessage(QString("Core: %1 — %2").arg(c_->controlMode(),c_->endpointDescription()));auto*central=new QWidget;auto*root=new QHBoxLayout(central);auto*split=new QSplitter(Qt::Horizontal);root->addWidget(split);setCentralWidget(central);
-    auto*left=new QWidget;auto*ll=new QVBoxLayout(left);leftTabs_=new QTabWidget;
-    auto*imagingPage=new QWidget;auto*imagingLayout=new QVBoxLayout(imagingPage);auto*images=new QSplitter(Qt::Horizontal);rawImage_=new QLabel("No camera frame");astroImage_=new QLabel("No astrometry overlay");for(auto*l:{rawImage_,astroImage_}){l->setAlignment(Qt::AlignCenter);l->setMinimumSize(420,300);l->setObjectName("oasPreviewSurface");}images->addWidget(rawImage_);images->addWidget(astroImage_);imagingLayout->addWidget(images,3);starScene_=new QGraphicsScene(this);starMapView_=new QGraphicsView(starScene_);starMapView_->setObjectName("oasStarMap");starMapView_->setMinimumHeight(220);imagingLayout->addWidget(starMapView_,1);leftTabs_->addTab(imagingPage,"Imaging");
-    auto*dualPage=new QWidget;auto*dualLayout=new QVBoxLayout(dualPage);auto*dualImages=new QSplitter(Qt::Horizontal);dualMainImage_=new QLabel("Main camera — no live stream");dualGuideImage_=new QLabel("Guide camera — no live stream");for(auto*l:{dualMainImage_,dualGuideImage_}){l->setAlignment(Qt::AlignCenter);l->setMinimumSize(360,300);l->setObjectName("oasPreviewSurface");}dualImages->addWidget(dualMainImage_);dualImages->addWidget(dualGuideImage_);dualLayout->addWidget(dualImages,1);dualLiveStats_=new QLabel("Dual Live idle");dualLiveStats_->setWordWrap(true);dualLayout->addWidget(dualLiveStats_);leftTabs_->addTab(dualPage,"Dual Live");
-    leftTabs_->addTab(buildSkyMapPanel(),"Sky Map");ll->addWidget(leftTabs_,1);log_=new QTextEdit;log_->setReadOnly(true);log_->setMaximumHeight(170);ll->addWidget(log_);split->addWidget(left);
-    tabs_=new QTabWidget;tabs_->addTab(buildDevicesTab(),"Devices");tabs_->addTab(buildLiveFinderTab(),"Live / Finder");tabs_->addTab(buildCaptureTab(),"Capture & Solve");tabs_->addTab(buildMountTab(),"Mount & Guide");tabs_->addTab(buildFocusTab(),"Focus");tabs_->addTab(buildPolarTab(),"Polar Align");tabs_->addTab(buildSchedulerTab(),"Scheduler");tabs_->addTab(buildOperationsTab(),"Operations");tabs_->addTab(buildServerTab(),"OAL Server");tabs_->addTab(buildProfileTab(),"Profile");split->addWidget(tabs_);split->setStretchFactor(0,4);split->setStretchFactor(1,2);
+MainWindow::MainWindow(ObservatoryController*c,QWidget*p):QMainWindow(p),c_(c){
+    uiTheme_=loadUiTheme();setWindowTitle("OpenAstroSuite / OpenAstroLink");setMinimumSize(900,600);resize(1500,900);
+    statusBar()->showMessage(QString("Core: %1 — %2").arg(c_->controlMode(),c_->endpointDescription()));
+
+    // Adaptive desktop shell: navigation | main workspace | context inspector.
+    // The individual workflow builders below stay independent of this shell so
+    // the future QML/mobile client can continue to use the same node/core APIs.
+    auto*central=new QWidget;auto*root=new QVBoxLayout(central);root->setContentsMargins(0,0,0,0);root->setSpacing(0);
+    desktopSplitter_=new QSplitter(Qt::Horizontal);desktopSplitter_->setObjectName("oasDesktopSplitter");desktopSplitter_->setChildrenCollapsible(false);root->addWidget(desktopSplitter_,1);setCentralWidget(central);
+
+    navigationPanel_=new QWidget;navigationPanel_->setObjectName("oasNavigationPanel");auto*navLayout=new QVBoxLayout(navigationPanel_);navLayout->setContentsMargins(8,8,6,8);navLayout->setSpacing(6);
+    auto*navTitle=new QLabel("OpenAstroSuite");navTitle->setObjectName("oasNavigationTitle");navLayout->addWidget(navTitle);
+    navigationList_=new QListWidget;navigationList_->setObjectName("oasNavigationList");navigationList_->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);navLayout->addWidget(navigationList_,1);
+    desktopSplitter_->addWidget(navigationPanel_);
+
+    leftTabs_=new QTabWidget;leftTabs_->setObjectName("oasWorkspaceStack");leftTabs_->setDocumentMode(true);if(auto*bar=leftTabs_->findChild<QTabBar*>())bar->hide();leftTabs_->setSizePolicy(QSizePolicy::Expanding,QSizePolicy::Expanding);
+    auto*imagingPage=new QWidget;auto*imagingLayout=new QVBoxLayout(imagingPage);imagingLayout->setContentsMargins(4,4,4,4);auto*images=new QSplitter(Qt::Horizontal);images->setChildrenCollapsible(false);rawImage_=new QLabel("No camera frame");astroImage_=new QLabel("No astrometry overlay");for(auto*l:{rawImage_,astroImage_}){l->setAlignment(Qt::AlignCenter);l->setMinimumSize(160,120);l->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Ignored);l->setObjectName("oasPreviewSurface");}images->addWidget(rawImage_);images->addWidget(astroImage_);images->setStretchFactor(0,1);images->setStretchFactor(1,1);imagingLayout->addWidget(images,3);starScene_=new QGraphicsScene(this);starMapView_=new QGraphicsView(starScene_);starMapView_->setObjectName("oasStarMap");starMapView_->setMinimumHeight(120);starMapView_->setSizePolicy(QSizePolicy::Expanding,QSizePolicy::Expanding);imagingLayout->addWidget(starMapView_,1);leftTabs_->addTab(imagingPage,"Imaging");
+    auto*dualPage=new QWidget;auto*dualLayout=new QVBoxLayout(dualPage);dualLayout->setContentsMargins(4,4,4,4);auto*dualImages=new QSplitter(Qt::Horizontal);dualImages->setChildrenCollapsible(false);dualMainImage_=new QLabel("Main camera — no live stream");dualGuideImage_=new QLabel("Guide camera — no live stream");for(auto*l:{dualMainImage_,dualGuideImage_}){l->setAlignment(Qt::AlignCenter);l->setMinimumSize(160,120);l->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Ignored);l->setObjectName("oasPreviewSurface");}dualImages->addWidget(dualMainImage_);dualImages->addWidget(dualGuideImage_);dualImages->setStretchFactor(0,1);dualImages->setStretchFactor(1,1);dualLayout->addWidget(dualImages,1);dualLiveStats_=new QLabel("Dual Live idle");dualLiveStats_->setWordWrap(true);dualLayout->addWidget(dualLiveStats_);leftTabs_->addTab(dualPage,"Dual Live");
+    leftTabs_->addTab(buildSkyMapPanel(),"Sky Map");desktopSplitter_->addWidget(leftTabs_);
+
+    contextPanel_=new QWidget;contextPanel_->setObjectName("oasContextPanel");auto*contextLayout=new QVBoxLayout(contextPanel_);contextLayout->setContentsMargins(6,6,6,6);contextLayout->setSpacing(4);auto*contextHeader=new QHBoxLayout;contextTitle_=new QLabel("Context");contextTitle_->setObjectName("oasContextTitle");auto*hideContext=new QPushButton("Hide ›");hideContext->setToolTip("Hide the context inspector and give the workspace more room");hideContext->setMaximumWidth(72);contextHeader->addWidget(contextTitle_,1);contextHeader->addWidget(hideContext);contextLayout->addLayout(contextHeader);
+    tabs_=new QTabWidget;tabs_->setObjectName("oasContextStack");tabs_->setDocumentMode(true);if(auto*bar=tabs_->findChild<QTabBar*>())bar->hide();tabs_->addTab(makeScrollableContext(buildDevicesTab()),"Devices");tabs_->addTab(makeScrollableContext(buildLiveFinderTab()),"Live / Finder");tabs_->addTab(makeScrollableContext(buildCaptureTab()),"Capture & Solve");tabs_->addTab(makeScrollableContext(buildMountTab()),"Mount & Guide");tabs_->addTab(makeScrollableContext(buildFocusTab()),"Focus");tabs_->addTab(makeScrollableContext(buildPolarTab()),"Polar Align");tabs_->addTab(makeScrollableContext(buildSchedulerTab()),"Scheduler");tabs_->addTab(makeScrollableContext(buildOperationsTab()),"Operations");tabs_->addTab(makeScrollableContext(buildServerTab()),"OAL Server");tabs_->addTab(makeScrollableContext(buildProfileTab()),"Profile");contextLayout->addWidget(tabs_,1);desktopSplitter_->addWidget(contextPanel_);
+    desktopSplitter_->setStretchFactor(0,0);desktopSplitter_->setStretchFactor(1,1);desktopSplitter_->setStretchFactor(2,0);desktopSplitter_->setSizes({185,930,385});
+
+    auto addNav=[this](const QString&label,int contextIndex,int workspaceIndex){auto*item=new QListWidgetItem(label,navigationList_);item->setData(Qt::UserRole,contextIndex);item->setData(Qt::UserRole+1,workspaceIndex);};
+    addNav("Devices",0,0);addNav("Camera · Live / Finder",1,0);addNav("Camera · Capture / Solve",2,0);addNav("Mount & Guide",3,2);addNav("Focus",4,0);addNav("Alignment",5,2);addNav("Scheduler",6,2);addNav("Operations",7,0);addNav("OAL Server",8,0);addNav("Profile",9,2);
+    connect(navigationList_,&QListWidget::currentItemChanged,this,[this](QListWidgetItem*item,QListWidgetItem*){if(!item)return;selectContext(item->data(Qt::UserRole).toInt());selectWorkspace(item->data(Qt::UserRole+1).toInt());});
+    connect(leftTabs_,&QTabWidget::currentChanged,this,[this](int index){if(workspaceImagingAction_){QSignalBlocker a(workspaceImagingAction_),b(workspaceDualAction_),c(workspaceSkyAction_);workspaceImagingAction_->setChecked(index==0);workspaceDualAction_->setChecked(index==1);workspaceSkyAction_->setChecked(index==2);}QSettings("OpenAstroLink","OpenAstroSuiteGui").setValue("ui/workspaceIndex",index);});
+    connect(tabs_,&QTabWidget::currentChanged,this,[this](int index){if(contextTitle_)contextTitle_->setText(tabs_->tabText(index));for(int i=0;i<navigationList_->count();++i){auto*item=navigationList_->item(i);if(item->data(Qt::UserRole).toInt()==index){QSignalBlocker b(navigationList_);navigationList_->setCurrentItem(item);break;}}QSettings("OpenAstroLink","OpenAstroSuiteGui").setValue("ui/contextIndex",index);});
+    connect(hideContext,&QPushButton::clicked,this,[this](){if(toggleContextAction_)toggleContextAction_->setChecked(false);if(contextPanel_)contextPanel_->hide();});
+
+    workspaceToolbar_=addToolBar("Workspace");workspaceToolbar_->setObjectName("oasWorkspaceToolbar");workspaceToolbar_->setMovable(false);workspaceToolbar_->setFloatable(false);workspaceToolbar_->setToolButtonStyle(Qt::ToolButtonTextOnly);
+    auto*workspaceGroup=new QActionGroup(this);workspaceGroup->setExclusive(true);workspaceImagingAction_=workspaceToolbar_->addAction("Imaging");workspaceDualAction_=workspaceToolbar_->addAction("Dual Live");workspaceSkyAction_=workspaceToolbar_->addAction("Sky Map");for(auto*a:{workspaceImagingAction_,workspaceDualAction_,workspaceSkyAction_}){a->setCheckable(true);workspaceGroup->addAction(a);}workspaceImagingAction_->setChecked(true);connect(workspaceImagingAction_,&QAction::triggered,this,[this](){selectWorkspace(0);});connect(workspaceDualAction_,&QAction::triggered,this,[this](){selectWorkspace(1);});connect(workspaceSkyAction_,&QAction::triggered,this,[this](){selectWorkspace(2);});workspaceToolbar_->addSeparator();
+    toggleNavigationAction_=workspaceToolbar_->addAction("Navigation");toggleNavigationAction_->setCheckable(true);toggleNavigationAction_->setChecked(true);connect(toggleNavigationAction_,&QAction::toggled,this,[this](bool on){if(!workspaceOnly_&&navigationPanel_)navigationPanel_->setVisible(on);QSettings("OpenAstroLink","OpenAstroSuiteGui").setValue("ui/navigationVisible",on);});
+    toggleContextAction_=workspaceToolbar_->addAction("Context");toggleContextAction_->setCheckable(true);toggleContextAction_->setChecked(true);connect(toggleContextAction_,&QAction::toggled,this,[this](bool on){if(!workspaceOnly_&&contextPanel_)contextPanel_->setVisible(on);QSettings("OpenAstroLink","OpenAstroSuiteGui").setValue("ui/contextVisible",on);});
+    toggleLogAction_=workspaceToolbar_->addAction("Log");toggleLogAction_->setCheckable(true);toggleLogAction_->setChecked(true);
+    compactLayoutAction_=workspaceToolbar_->addAction("Compact");compactLayoutAction_->setCheckable(true);connect(compactLayoutAction_,&QAction::toggled,this,[this](bool on){applyCompactLayout(on);});
+    workspaceOnlyAction_=workspaceToolbar_->addAction("Workspace only");workspaceOnlyAction_->setCheckable(true);workspaceOnlyAction_->setShortcut(QKeySequence("Ctrl+Shift+Space"));connect(workspaceOnlyAction_,&QAction::toggled,this,[this](bool on){setWorkspaceOnly(on);});
+
+    log_=new QTextEdit;log_->setReadOnly(true);log_->setObjectName("oasLogView");logDock_=new QDockWidget("Log / diagnostics",this);logDock_->setObjectName("oasLogDock");logDock_->setAllowedAreas(Qt::BottomDockWidgetArea|Qt::TopDockWidgetArea);logDock_->setWidget(log_);addDockWidget(Qt::BottomDockWidgetArea,logDock_);connect(toggleLogAction_,&QAction::toggled,logDock_,&QDockWidget::setVisible);connect(logDock_,&QDockWidget::visibilityChanged,this,[this](bool on){if(toggleLogAction_){QSignalBlocker b(toggleLogAction_);toggleLogAction_->setChecked(on);}QSettings("OpenAstroLink","OpenAstroSuiteGui").setValue("ui/logVisible",on);});
+    navigationList_->setCurrentRow(1);
     auto*viewMenu=menuBar()->addMenu("&View");auto*themeMenu=viewMenu->addMenu("Night vision mode");auto*themeGroup=new QActionGroup(this);themeGroup->setExclusive(true);
     auto addThemeAction=[this,themeMenu,themeGroup](const QString &name,UiTheme theme){auto*a=themeMenu->addAction(name);a->setCheckable(true);a->setData(int(theme));a->setChecked(theme==uiTheme_);themeGroup->addAction(a);};
     addThemeAction("Normal",UiTheme::Normal);addThemeAction("Night Vision",UiTheme::NightVision);addThemeAction("Strict Night Mode",UiTheme::StrictNight);
     connect(themeGroup,&QActionGroup::triggered,this,[this](QAction*a){applyTheme(UiTheme(a->data().toInt()));});
     auto*cycleTheme=viewMenu->addAction("Cycle night vision mode");cycleTheme->setShortcut(QKeySequence("Ctrl+Shift+N"));connect(cycleTheme,&QAction::triggered,this,[this,themeGroup](){const UiTheme next=uiTheme_==UiTheme::Normal?UiTheme::NightVision:(uiTheme_==UiTheme::NightVision?UiTheme::StrictNight:UiTheme::Normal);applyTheme(next);for(auto*a:themeGroup->actions())a->setChecked(a->data().toInt()==int(next));});
+    auto*layoutMenu=viewMenu->addMenu("Desktop layout");layoutMenu->addAction(toggleNavigationAction_);layoutMenu->addAction(toggleContextAction_);layoutMenu->addAction(toggleLogAction_);layoutMenu->addSeparator();layoutMenu->addAction(compactLayoutAction_);layoutMenu->addAction(workspaceOnlyAction_);
+    restoreDesktopLayout();
     connect(c_,&ObservatoryController::logMessage,this,&MainWindow::appendLog);connect(c_,&ObservatoryController::videoFrameCaptured,this,[this](const QImage&i,const QString&role,const QJsonObject&stats){QLabel*target=role=="guide"?dualGuideImage_:dualMainImage_;if(target&&!i.isNull()){const bool debayered=role=="main"&&liveDebayer_&&liveDebayer_->isChecked();QImage shown=displayPreviewImage(i,debayered);QPainter p(&shown);p.setPen(QPen(themeColor(QColor(80,255,120)),2));const QPointF c(shown.width()/2.0,shown.height()/2.0);const int arm=std::max(24,std::min(shown.width(),shown.height())/12);p.drawLine(QPointF(c.x()-arm,c.y()),QPointF(c.x()+arm,c.y()));p.drawLine(QPointF(c.x(),c.y()-arm),QPointF(c.x(),c.y()+arm));p.end();target->setPixmap(QPixmap::fromImage(shown).scaled(target->size(),Qt::KeepAspectRatio,Qt::FastTransformation));}if(role=="guide")lastGuideLiveStats_=stats;else lastMainLiveStats_=stats;if(dualLiveStats_){auto row=[](const QString&name,const QJsonObject&o){if(o.isEmpty())return name+": idle";QString text=QString("%1: capture %2 fps | preview %3 fps | record %4 fps | preview drop %5 | record drop %6 | %7-bit").arg(name).arg(o.value("captureFps").toDouble(),0,'f',1).arg(o.value("previewFps").toDouble(),0,'f',1).arg(o.value("recordFps").toDouble(),0,'f',1).arg(o.value("previewDropped").toVariant().toLongLong()).arg(o.value("recordDropped").toVariant().toLongLong()).arg(o.value("bitsPerSample").toInt(8));const QString transport=o.value("networkTransport").toString();if(!transport.isEmpty())text+=" | "+transport;return text;};dualLiveStats_->setText(row("Main",lastMainLiveStats_)+"\n"+row("Guide",lastGuideLiveStats_));}});connect(c_,&ObservatoryController::frameCaptured,this,[this](const QImage&i,const QString&id){lastImage_=i;renderCameraFrame(i);const bool scienceFrame=!id.startsWith("live-")&&!id.startsWith("af-preview-");if(histogramEnabled_&&histogramEnabled_->isChecked())updateHistogram(i,scienceFrame);if(scienceFrame)appendLog("Frame: "+id);if(!pendingSolveFrameId_.isEmpty()&&pendingSolveFrameId_==id){pendingSolveFrameId_.clear();QTimer::singleShot(0,this,[this](){SolveHint h;h.raDeg=hintRa_->value();h.decDeg=hintDec_->value();h.searchRadiusDeg=hintRadius_->value();c_->solveLast(h);});}});connect(c_,&ObservatoryController::solveCompleted,this,[this](const QJsonObject&o){appendLog(QString("Solve: %1 RA=%2 DEC=%3 matches=%4").arg(o.value("success").toBool()?"OK":"FAIL").arg(o.value("raDeg").toDouble()).arg(o.value("decDeg").toDouble()).arg(o.value("matchedStars").toInt()));updateAstrometryOverlay();updateStarMap();refreshSkyMapContext();});connect(c_,&ObservatoryController::autofocusProgress,this,[this](const QJsonObject&o){appendLog(QString("AF pos=%1 score=%2 ±%3 stars=%4").arg(o.value("position").toInt()).arg(o.value("score").toDouble()).arg(o.value("spread").toDouble()).arg(o.value("detectedStars").toInt()));if(focuserStatus_)focuserStatus_->setText(QString("Autofocus — position %1, score %2 ±%3").arg(o.value("position").toInt()).arg(o.value("score").toDouble()).arg(o.value("spread").toDouble()));});connect(c_,&ObservatoryController::autofocusCompleted,this,[this](const QJsonObject&o){appendLog(QString("AF %1 best=%2 score=%3 — %4").arg(o.value("success").toBool()?"OK":"FAIL").arg(o.value("bestPosition").toInt()).arg(o.value("bestScore").toDouble()).arg(o.value("message").toString()));if(o.value("success").toBool()&&focusPosition_){QSignalBlocker b(focusPosition_);focusPosition_->setValue(o.value("bestPosition").toInt());focusTargetInitialized_=true;focusTargetDirty_=false;}setAutofocusBusy(false);autofocusOperationId_.clear();refreshFocuserStatus();});connect(c_,&ObservatoryController::polarSampleCountChanged,this,[this](int n){polarSamples_->setText(QString("Samples: %1").arg(n));});connect(c_,&ObservatoryController::assistedPolarSampleCountChanged,this,[this](int n){if(assistedPolarSamples_)assistedPolarSamples_->setText(QString("Assisted samples: %1").arg(n));});connect(c_,&ObservatoryController::assistedPolarAlignmentCompleted,this,[this](const QJsonObject&o){if(assistedPolarResult_)assistedPolarResult_->setText(QString("%1\nPolar axis Az %2° Alt %3°; total %4′\nAdjust altitude %5′, azimuth %6′\nRMS %7′, span %8°, confidence %9").arg(o.value("message").toString()).arg(o.value("axisAzDeg").toDouble(),0,'f',3).arg(o.value("axisAltDeg").toDouble(),0,'f',3).arg(o.value("totalErrorArcmin").toDouble(),0,'f',2).arg(o.value("altitudeAdjustmentArcmin").toDouble(),0,'f',2).arg(o.value("azimuthAdjustmentArcmin").toDouble(),0,'f',2).arg(o.value("rmsResidualArcmin").toDouble(),0,'f',2).arg(o.value("skySpanDeg").toDouble(),0,'f',1).arg(o.value("confidence").toString()));});connect(c_,&ObservatoryController::polarAlignmentCompleted,this,[this](const QJsonObject&o){polarResult_->setText(QString("%1\nAxis RA %2°, DEC %3°\nTotal %4′\nAdjust altitude %5′, azimuth %6′").arg(o.value("message").toString()).arg(o.value("axisRaDeg").toDouble()).arg(o.value("axisDecDeg").toDouble()).arg(o.value("totalErrorArcmin").toDouble()).arg(o.value("altitudeAdjustmentArcmin").toDouble()).arg(o.value("azimuthAdjustmentArcmin").toDouble()));appendLog(QString("Automatic Polar Alignment completed: total error %1 arcmin").arg(o.value("totalErrorArcmin").toDouble(),0,'f',2));});connect(c_,&ObservatoryController::sessionChanged,this,[this](const QJsonObject&o){appendLog(QString("Session %1: %2").arg(o.value("name").toString(),o.value("state").toString()));});connect(c_,&ObservatoryController::motionEstimated,this,[this](const QJsonObject&o){appendLog(QString("Motion valid=%1 dx=%2 px dy=%3 px rot=%4° inliers=%5").arg(o.value("valid").toBool()).arg(o.value("dxPx").toDouble()).arg(o.value("dyPx").toDouble()).arg(o.value("rotationDeg").toDouble()).arg(o.value("inliers").toInt()));});connect(c_,&ObservatoryController::stateChanged,this,&MainWindow::updateMountStatusFromState);connect(c_,&ObservatoryController::stateChanged,this,&MainWindow::updateFocuserStatusFromState);connect(c_,&ObservatoryController::stateChanged,this,&MainWindow::updateDeviceStatusFromState);connect(c_,&ObservatoryController::stateChanged,this,&MainWindow::updateSkyMapFromState);connect(c_,&ObservatoryController::operationChanged,this,&MainWindow::updateOperation);connect(c_,&ObservatoryController::profileChanged,this,[this](){auto p=c_->profile();if(lat_){lat_->setValue(p.observer.latitudeDeg);lon_->setValue(p.observer.longitudeDeg);elevation_->setValue(p.observer.elevationM);}if(profileMountGeometry_){const int i=profileMountGeometry_->findData(int(p.mount.type));if(i>=0)profileMountGeometry_->setCurrentIndex(i);}if(profileAxis1Sign_)profileAxis1Sign_->setCurrentIndex(p.mount.axis1Sign>=0?0:1);if(profileAxis2Sign_)profileAxis2Sign_->setCurrentIndex(p.mount.axis2Sign>=0?0:1);if(profilePierSide_){const int i=profilePierSide_->findText(p.mount.preferredPierSide);if(i>=0)profilePierSide_->setCurrentIndex(i);}if(homeAxis1_)homeAxis1_->setValue(p.mount.homeAxis1Deg);if(homeAxis2_)homeAxis2_->setValue(p.mount.homeAxis2Deg);if(parkAxis1_)parkAxis1_->setValue(p.mount.parkAxis1Deg);if(parkAxis2_)parkAxis2_->setValue(p.mount.parkAxis2Deg);if(autoPierFlip_)autoPierFlip_->setChecked(p.mount.allowAutomaticPierFlip);if(maxGotoAxisDelta_)maxGotoAxisDelta_->setValue(p.mount.maxGotoAxisDeltaDeg);if(mountInvertAxis1_){QSignalBlocker b(mountInvertAxis1_);mountInvertAxis1_->setChecked(p.mount.axis1Sign<0);}if(mountInvertAxis2_){QSignalBlocker b(mountInvertAxis2_);mountInvertAxis2_->setChecked(p.mount.axis2Sign<0);}if(mountSiteLat_){mountSiteLat_->setValue(p.observer.latitudeDeg);mountSiteLon_->setValue(p.observer.longitudeDeg);mountSiteElevation_->setValue(p.observer.elevationM);}if(mountPreferBackendSite_){QSignalBlocker b(mountPreferBackendSite_);mountPreferBackendSite_->setChecked(p.mount.preferBackendSite);}if(polarSafeEnabled_)polarSafeEnabled_->setChecked(p.polarMotionLimits.enabled);if(polarMinAz_)polarMinAz_->setValue(p.polarMotionLimits.minAzDeg);if(polarMaxAz_)polarMaxAz_->setValue(p.polarMotionLimits.maxAzDeg);if(polarMinAlt_)polarMinAlt_->setValue(p.polarMotionLimits.minAltDeg);if(polarMaxAlt_)polarMaxAlt_->setValue(p.polarMotionLimits.maxAltDeg);if(observableSkyEnabled_)observableSkyEnabled_->setChecked(p.observableSky.enabled);if(observableSkyRejectGoto_)observableSkyRejectGoto_->setChecked(p.observableSky.rejectAutomatedGoto);if(observableSkyScheduler_)observableSkyScheduler_->setChecked(p.observableSky.schedulerEligibility);if(observableSkyRecheck_)observableSkyRecheck_->setValue(p.observableSky.recheckSeconds);if(observableSkyStatus_)observableSkyStatus_->setText(QString("Az %1..%2°, Alt %3..%4°%5").arg(p.observableSky.minAzDeg,0,'f',1).arg(p.observableSky.maxAzDeg,0,'f',1).arg(p.observableSky.minAltDeg,0,'f',1).arg(p.observableSky.maxAltDeg,0,'f',1).arg(p.observableSky.enabled?" (enabled)":" (disabled)"));if(mountRa_)synchronizeMountCoordinatesFrom("j2000");refreshSkyMapContext();});applyTheme(uiTheme_,false);QTimer::singleShot(0,this,[this](){c_->refreshState();refreshMountStatus();refreshFocuserStatus();refreshSkyMapContext();for(const auto&v:c_->operations(false))updateOperation(v.toObject());});}
+
+
+QWidget *MainWindow::makeScrollableContext(QWidget *content){
+    auto*area=new QScrollArea;area->setObjectName("oasContextScroll");area->setWidgetResizable(true);area->setFrameShape(QFrame::NoFrame);area->setHorizontalScrollBarPolicy(Qt::ScrollBarAsNeeded);area->setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);if(content){content->setSizePolicy(QSizePolicy::Preferred,QSizePolicy::Preferred);area->setWidget(content);}return area;
+}
+
+void MainWindow::selectWorkspace(int index,bool persist){
+    if(!leftTabs_||index<0||index>=leftTabs_->count())return;leftTabs_->setCurrentIndex(index);
+    if(workspaceImagingAction_){QSignalBlocker a(workspaceImagingAction_),b(workspaceDualAction_),c(workspaceSkyAction_);workspaceImagingAction_->setChecked(index==0);workspaceDualAction_->setChecked(index==1);workspaceSkyAction_->setChecked(index==2);}
+    if(persist)QSettings("OpenAstroLink","OpenAstroSuiteGui").setValue("ui/workspaceIndex",index);
+}
+
+void MainWindow::selectContext(int index,bool persist){
+    if(!tabs_||index<0||index>=tabs_->count())return;tabs_->setCurrentIndex(index);if(contextTitle_)contextTitle_->setText(tabs_->tabText(index));
+    if(navigationList_){for(int i=0;i<navigationList_->count();++i){auto*item=navigationList_->item(i);if(item->data(Qt::UserRole).toInt()==index){QSignalBlocker b(navigationList_);navigationList_->setCurrentItem(item);break;}}}
+    if(persist)QSettings("OpenAstroLink","OpenAstroSuiteGui").setValue("ui/contextIndex",index);
+}
+
+void MainWindow::applyCompactLayout(bool enabled,bool persist){
+    compactLayout_=enabled;
+    if(navigationPanel_){navigationPanel_->setMinimumWidth(enabled?118:155);navigationPanel_->setMaximumWidth(enabled?155:235);}
+    if(contextPanel_){contextPanel_->setMinimumWidth(enabled?255:320);contextPanel_->setMaximumWidth(enabled?390:560);}
+    if(workspaceToolbar_)workspaceToolbar_->setToolButtonStyle(Qt::ToolButtonTextOnly);
+    if(compactLayoutAction_&&compactLayoutAction_->isChecked()!=enabled){QSignalBlocker b(compactLayoutAction_);compactLayoutAction_->setChecked(enabled);}
+    if(persist)QSettings("OpenAstroLink","OpenAstroSuiteGui").setValue("ui/compactLayout",enabled);
+}
+
+void MainWindow::setWorkspaceOnly(bool enabled,bool persist){
+    if(workspaceOnly_==enabled){if(persist)QSettings("OpenAstroLink","OpenAstroSuiteGui").setValue("ui/workspaceOnly",enabled);return;}
+    workspaceOnly_=enabled;
+    if(enabled){preWorkspaceNavVisible_=navigationPanel_&&navigationPanel_->isVisible();preWorkspaceContextVisible_=contextPanel_&&contextPanel_->isVisible();preWorkspaceLogVisible_=logDock_&&logDock_->isVisible();if(navigationPanel_)navigationPanel_->hide();if(contextPanel_)contextPanel_->hide();if(logDock_)logDock_->hide();}
+    else{if(navigationPanel_)navigationPanel_->setVisible(preWorkspaceNavVisible_);if(contextPanel_)contextPanel_->setVisible(preWorkspaceContextVisible_);if(logDock_)logDock_->setVisible(preWorkspaceLogVisible_);}
+    if(workspaceOnlyAction_&&workspaceOnlyAction_->isChecked()!=enabled){QSignalBlocker b(workspaceOnlyAction_);workspaceOnlyAction_->setChecked(enabled);}
+    if(toggleNavigationAction_){QSignalBlocker b(toggleNavigationAction_);toggleNavigationAction_->setChecked(enabled?preWorkspaceNavVisible_:(navigationPanel_&&navigationPanel_->isVisible()));}
+    if(toggleContextAction_){QSignalBlocker b(toggleContextAction_);toggleContextAction_->setChecked(enabled?preWorkspaceContextVisible_:(contextPanel_&&contextPanel_->isVisible()));}
+    if(toggleLogAction_){QSignalBlocker b(toggleLogAction_);toggleLogAction_->setChecked(enabled?preWorkspaceLogVisible_:(logDock_&&logDock_->isVisible()));}
+    if(persist)QSettings("OpenAstroLink","OpenAstroSuiteGui").setValue("ui/workspaceOnly",enabled);
+}
+
+void MainWindow::restoreDesktopLayout(){
+    QSettings s("OpenAstroLink","OpenAstroSuiteGui");
+    if(s.contains("ui/windowGeometry"))restoreGeometry(s.value("ui/windowGeometry").toByteArray());
+    if(s.contains("ui/windowState"))restoreState(s.value("ui/windowState").toByteArray());
+    if(desktopSplitter_&&s.contains("ui/desktopSplitter"))desktopSplitter_->restoreState(s.value("ui/desktopSplitter").toByteArray());
+    const QScreen*screen=QApplication::primaryScreen();const bool compactDefault=screen&&(screen->availableGeometry().width()<1500||screen->availableGeometry().height()<850);const bool compact=s.value("ui/compactLayout",compactDefault).toBool();applyCompactLayout(compact,false);
+    const bool nav=s.value("ui/navigationVisible",true).toBool(),ctx=s.value("ui/contextVisible",true).toBool(),lg=s.value("ui/logVisible",false).toBool();
+    if(toggleNavigationAction_){QSignalBlocker b(toggleNavigationAction_);toggleNavigationAction_->setChecked(nav);}if(navigationPanel_)navigationPanel_->setVisible(nav);
+    if(toggleContextAction_){QSignalBlocker b(toggleContextAction_);toggleContextAction_->setChecked(ctx);}if(contextPanel_)contextPanel_->setVisible(ctx);
+    if(toggleLogAction_){QSignalBlocker b(toggleLogAction_);toggleLogAction_->setChecked(lg);}if(logDock_)logDock_->setVisible(lg);
+    selectContext(std::clamp(s.value("ui/contextIndex",1).toInt(),0,tabs_?tabs_->count()-1:0),false);selectWorkspace(std::clamp(s.value("ui/workspaceIndex",0).toInt(),0,leftTabs_?leftTabs_->count()-1:0),false);
+    preWorkspaceNavVisible_=nav;preWorkspaceContextVisible_=ctx;preWorkspaceLogVisible_=lg;
+    const bool only=s.value("ui/workspaceOnly",false).toBool();if(only)setWorkspaceOnly(true,false);
+}
+
+void MainWindow::persistDesktopLayout(){
+    QSettings s("OpenAstroLink","OpenAstroSuiteGui");s.setValue("ui/windowGeometry",saveGeometry());s.setValue("ui/windowState",saveState());if(desktopSplitter_)s.setValue("ui/desktopSplitter",desktopSplitter_->saveState());if(tabs_)s.setValue("ui/contextIndex",tabs_->currentIndex());if(leftTabs_)s.setValue("ui/workspaceIndex",leftTabs_->currentIndex());s.setValue("ui/compactLayout",compactLayout_);s.setValue("ui/workspaceOnly",workspaceOnly_);if(!workspaceOnly_){s.setValue("ui/navigationVisible",navigationPanel_&&navigationPanel_->isVisible());s.setValue("ui/contextVisible",contextPanel_&&contextPanel_->isVisible());s.setValue("ui/logVisible",logDock_&&logDock_->isVisible());}
+}
+
+void MainWindow::closeEvent(QCloseEvent *event){persistDesktopLayout();QMainWindow::closeEvent(event);}
 
 QWidget *MainWindow::buildSkyMapPanel(){
     auto*w=new QWidget;auto*l=new QVBoxLayout(w);

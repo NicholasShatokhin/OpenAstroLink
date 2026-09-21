@@ -1,10 +1,10 @@
 # Optical trains and dual-camera operation
 
-> Current synchronized snapshot: **v0.2.10.58-buildfix9 (2026-09-09)**. See `STATUS.md`, `CURRENT_CHECKLIST.md` and `RELEASE_0.2.10.58.md` for current qualification boundaries.
+> Current synchronized snapshot: **v0.2.10.61-buildfix4 (2026-09-21)**. Fresh Windows x64 build and baseline Adaptive Desktop UI HIL are positive; physical-device/restricted-sky workflow HIL remains pending where noted. See `STATUS.md`, `CURRENT_CHECKLIST.md` and `RELEASE_0.2.10.61.md`.
 
 
 
-> **Current development checkpoint:** v0.2.10.58-buildfix9. Optical-train and dual-camera semantics remain part of the current supervised Beta foundation.
+> **Current development checkpoint:** v0.2.10.61-buildfix4. Optical-train and dual-camera semantics remain part of the current supervised Beta foundation; physical Dual-Live HIL is still pending.
 
 Version: 0.2.10
 

@@ -95,3 +95,31 @@ Implementation уже є, але current-revision HIL ще pending. Перший
 
 High-rate/WebRTC source path тепер fresh Windows build-qualified. Залишився physical HIL: QHY `Capture FPS=MAX`/Preview-60 throughput, SER 5–10 хв з zero record drops, Preview 15/30/60/MAX independence і simultaneous Main+Guide streams. Див. `CURRENT_CHECKLIST.md` та `VALIDATION.md`.
 
+## Відтворюваний Windows Beta qualification runner
+
+У поточне source tree додано `scripts/qualify_windows_beta.ps1`, щоб перші Beta runtime gates фіксувалися як машинозчитувані докази, а не як ручні скриншоти/переписані числа.
+
+Runner уміє:
+
+- запустити свіжозібраний node на окремих HTTP/WebSocket портах або під'єднатися до вже запущеного node;
+- виконати strict Windows runtime ABI scan і перевірити, що `oal.canon` та `oal.zwo.eaf` присутні в `/api/v1/drivers`, а в startup logs власного node немає Win32 error 193 / `ERROR_BAD_EXE_FORMAT`;
+- знайти й під'єднати native QHY camera, запустити camera-max acquisition з незалежно заданим Preview FPS і записати operation telemetry у CSV;
+- зупинити Live View через штатний cancellable operation API та звірити фінальний SER frame count з operation result і FireCapture-style sidecar;
+- прогнати матрицю Preview 15/30/60/MAX і позначити failure, якщо recording throughput падає нижче заданого відношення до найкращого run.
+
+Звичайна операторська зупинка тепер зберігає фінальну Live View telemetry у `cancelled` operation result: `frames`, `recordFrames`, `previewFrames`, виміряні capture/record/preview FPS, drop counters, transport і фінальні шляхи SER/metadata. Завдяки цьому можна точно автоматично перевірити `recordFrames == SER header == sidecar Frames`, не змінюючи raw acquisition чи порядок SER write.
+
+Типові Windows-команди після fresh build:
+
+```powershell
+# Лише loader/registry gate.
+.\scripts\qualify_windows_beta.ps1 -BuildDir build\windows-observatory-vs2022 -Mode Registry
+
+# 5 хв QHY camera-max / Preview=60 zero-drop.
+.\scripts\qualify_windows_beta.ps1 -BuildDir build\windows-observatory-vs2022 -Mode QhyHighRate -DurationSeconds 300 -ExposureSec 0.001
+
+# Коротка матриця незалежності throughput. PreviewFpsList=0 означає MAX.
+.\scripts\qualify_windows_beta.ps1 -BuildDir build\windows-observatory-vs2022 -Mode PreviewMatrix -MatrixDurationSeconds 30
+```
+
+Скрипт зберігає JSON/CSV, node logs, runtime diagnostics, SER і sidecars у timestamped `evidence/hil/beta_runtime_*`. Сам факт наявності harness **не** означає PASS: фізичний Windows/QHY run лишається HIL gate.

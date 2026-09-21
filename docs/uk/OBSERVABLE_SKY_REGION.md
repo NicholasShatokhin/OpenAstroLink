@@ -1,6 +1,6 @@
 # Observable Sky Region — доступна ділянка неба
 
-Стан: **v0.2.10.60 source/static-qualified; fresh Windows build і HIL ще потрібні.**
+Стан: **входить до fresh-Windows-build-qualified v0.2.10.61-buildfix4; real-mount/real-sky HIL ще pending.**
 
 ## Призначення
 

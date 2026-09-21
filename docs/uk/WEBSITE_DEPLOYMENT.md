@@ -1,6 +1,6 @@
 # Deployment openastro.link
 
-> Поточний synchronized snapshot: **v0.2.10.58-buildfix9 (2026-09-09)**.
+> Поточний synchronized snapshot: **v0.2.10.61-buildfix4 (2026-09-21)**.
 
 ## Поточний public state
 

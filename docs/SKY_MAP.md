@@ -5,7 +5,7 @@ From v0.2.10.60 the Sky Map renders the operator-calibrated local Alt/Az visible
 
 # Sky Map — offline mount navigation and framing
 
-> Current synchronized snapshot: **v0.2.10.60 (2026-09-14)**. Observable Sky overlay is described in `OBSERVABLE_SKY_REGION.md`.
+> Current synchronized snapshot: **v0.2.10.61 (2026-09-15)**. Observable Sky overlay is described in `OBSERVABLE_SKY_REGION.md`.
 
 
 **Introduced:** v0.2.10.51  

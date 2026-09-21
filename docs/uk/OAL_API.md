@@ -14,11 +14,11 @@
 
 # OAL API — v0.2.10.25
 
-> Поточний synchronized snapshot: **v0.2.10.60 (2026-09-14)**. `openapi.yaml` має version 0.2.10.60.
+> Поточний synchronized snapshot: **v0.2.10.61 (2026-09-15)**. `openapi.yaml` має version 0.2.10.61.
 
 
 
-> **Поточний development checkpoint:** v0.2.10.58-buildfix9. Native OAL drivers — default, INDI — opt-in, API version у `openapi.yaml` — 0.2.10.53.
+> **Поточний development checkpoint:** v0.2.10.61-buildfix4. Native OAL drivers — default, INDI — opt-in, API version у `openapi.yaml` — 0.2.10.53.
 
 Канонічний документ: `../OAL_API.md`.
 

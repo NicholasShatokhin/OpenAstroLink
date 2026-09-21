@@ -1,3 +1,8 @@
+
+## Адаптивний desktop layout (v0.2.10.61)
+
+Ліва Navigation вибирає workflow, центральна toolbar перемикає Imaging / Dual Live / Sky Map, а права Context-панель містить controls. Context, Navigation і Log можна ховати незалежно. `Compact` звужує бокові панелі без зменшення шрифту. `Workspace only` (`Ctrl+Shift+Space`) тимчасово віддає майже все вікно центральному workspace. Довгі control pages прокручуються вертикально й більше не розтягують усе вікно за межі екрана. Layout state відновлюється після restart.
+
 # Guide користувача OpenAstroLink та астронома
 
 > Поточний статус: supervised development/Beta qualification. Цей guide пояснює operating model і вже доступні можливості; точний HIL status завжди звіряйте з `CURRENT_CHECKLIST.md`.
