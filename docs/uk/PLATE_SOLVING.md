@@ -1,3 +1,5 @@
+> **2026-09-22 sparse-field HIL:** протестоване QHY field дало лише 0–3 usable matches, тому solver коректно відхилив його нижче four-star minimum. Окремо знайдено bug adaptive exposure: feedback брався з robust-stretched solver frame, через що темна raw exposure зменшувалась `1.5 -> 0.975 -> 0.63375 s`. Current source зберігає raw-linear quality metrics для exposure control і окремо веде `solverDetectedStars` для processed solver image. Post-fix real-sky solve/recenter HIL pending.
+
 # Plate solving — адаптивний режим для міського неба
 
 > Поточний synchronized snapshot: **v0.2.10.61-buildfix4 (2026-09-21)**. Fresh Windows x64 build і базовий Adaptive Desktop UI HIL позитивні; physical-device/restricted-sky workflow HIL лишається pending там, де це зазначено. Див. `STATUS.md`, `CURRENT_CHECKLIST.md` та `RELEASE_0.2.10.61.md`.

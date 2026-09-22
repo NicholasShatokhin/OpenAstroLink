@@ -1,3 +1,7 @@
+> **2026-09-21 finder HIL:** Windows OpenCV/UVC Main Live View and corrected brightest-region marker are HIL-positive (`x≈232,y≈24` on the dominant lamp).
+
+> **2026-09-21 finder/UVC update:** integrated Windows OpenCV/UVC Main Live View is HIL-positive. A deterministic brightest-region `(4,4)` source bug was fixed and guarded; current source/static matrix is **94/94 PASS**, with post-fix Windows visual HIL now **PASS** (`x≈232,y≈24` on the dominant lamp).
+
 > **v0.2.10.61-buildfix4 Windows/UI qualification update (2026-09-21):** the current repository now completes a fresh Windows x64 build with Qt 6.10 and Visual Studio 2026/MSVC 19.51 after the Qt-discovery, header-contract, ZWO EAF import-ABI and Scheduler link fixes. The rebuilt OpenAstroSuite launches and the supplied 1920×1080-class screenshots confirm the Adaptive Desktop shell across Devices, Live/Finder, Capture/Solve, Mount & Guide, Focus, Alignment, Scheduler, Operations, OAL Server and Profile. Long Context pages scroll inside the panel and the main application fits the current display. v0.2.10.61-buildfix4 is therefore **fresh-Windows-build-qualified and current-display UI-HIL-positive**. The broader resolution/DPI/persistence matrix and physical-device workflow HIL remain pending. Static regression remains **91/91 PASS**.
 
 # Site snapshot — v0.2.10.59

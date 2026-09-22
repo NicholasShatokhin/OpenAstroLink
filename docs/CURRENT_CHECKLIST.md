@@ -1,3 +1,16 @@
+> **2026-09-22 night-workflow HIL regression + source hardening (post-buildfix4, rebuild pending):** physical QHY5III462C basic capture/FITS/native Live View are HIL-positive, while three release-critical defects were reproduced. Star/Scene/Bahtinov AF reached near-focus but could stop short; star telemetry repeatedly hit the detector cap `stars=100` on a sparse high-gain field. The star detector is now local-background/MAD/SNR/HFR based, stellar AF uses median HFR, generic AF adds final micro-refinement/verification, and Scene AF final selection is less over-conservative. Direct SynScan/EQDrive Wi-Fi manual motion had a **safety FAIL** under UDP degradation: STOP could not be confirmed and one axis continued until a mount reboot. The source now serializes UDP transactions, drains stale replies, bounds manual/status latency and sends repeated out-of-band instant STOP datagrams to **both axes before any ACK/status wait**; synchronous full-state polling was removed from the press/release hot path. Plate solve correctly found only 0–3 usable matches in the sparse field, but adaptive exposure had been metering the robust-stretched solver image and wrongly reduced a dark exposure `1.5 -> 0.975 -> 0.63375 s`; feedback now uses raw-linear statistics and tracks processed-frame stars separately. Previous baseline static qualification was **94/94 PASS**; targeted guards for these changes plus direct-MC v9/parity, QHY Live and high-rate/Dual-Live pass. Fresh Windows compile and post-fix physical HIL are still required. **Geometry v9, `Axis1Sign=+1`, `Axis2Sign=-1`, Home/Park and serial/Wi-Fi polarity parity are unchanged.**
+
+## OpenCV/UVC failed-connect hardening — 2026-09-21
+
+| Capability | State |
+|---|---|
+| Preserve operator-selected OpenCV backend/endpoint after failed connect | ✅ source/static |
+| Explicit `selected configuration is not applied` status while previous camera remains active | ✅ source/static |
+| Bounded 1.8 s first-frame warm-up for MSMF/DirectShow/auto | ✅ source/static |
+| Main/Guide failed-connect diagnostics in core log | ✅ source/static |
+| Full static regression after delta | ✅ 93/93 |
+| Fresh Windows build + integrated webcam HIL | 🟡 |
+
 # OpenAstroLink v0.2.10.61 — current master checklist
 
 **Snapshot:** 2026-09-21  
@@ -11,10 +24,10 @@ This checklist is the operational release-status view for the current repository
 
 | Capability | State |
 |---|---|
-| `scripts/qualify_windows_beta.ps1` registry / QHY high-rate / Preview matrix runner | ✅ source/static |
+| PowerShell/CMD/Linux Beta qualification entry points (`qualify_windows_beta.ps1`, `.cmd`, `qualify_linux_beta.sh`) | ✅ source/static |
 | Cancelled Live View final counters + SER/sidecar paths | ✅ source/static |
 | Exact `recordFrames == SER header == sidecar` automated check | ✅ source/static |
-| Current source static matrix after tooling delta | ✅ 91/91 |
+| Current source static matrix after tooling delta | ✅ 93/93 |
 | Fresh Windows rebuild of this post-buildfix4 source delta | 🟡 |
 | Physical Canon/EAF/QHY execution of the new qualification runner | 🟡 |
 
@@ -106,6 +119,7 @@ Current path is `camera → recording branch → preview worker → JPEG/OALV �
 | `/video` fallback | ✅ |
 | Node starts with WebRTC runtime DLLs | ✅ runtime smoke |
 | OpenCV/UVC Live View | ✅ runtime smoke |
+| OpenCV/UVC Main Live View + bright-region target acquisition | ✅ Windows HIL PASS; marker `x≈232,y≈24` on dominant lamp |
 | Confirm actual `webrtc-datachannel` transport, not fallback | 🟡 HIL |
 | WebRTC disconnect/fallback/reconnect | 🟡 HIL |
 | Simultaneous Main + Guide WebRTC | 🟡 HIL |
@@ -138,7 +152,7 @@ Direct Motor Controller coordinate model **v9 is frozen**: `Axis1Sign=+1`, `Axis
 | Wi-Fi retry + instant stop | ✅ implementation |
 | Manual start/stop post-condition verification | ✅ implementation |
 | Fail-safe stop | ✅ implementation |
-| 30–50 rapid Wi-Fi press/release/direction changes | 🟡 critical HIL |
+| 30–50 rapid Wi-Fi press/release/direction changes | ❌ 2026-09-22 timeout/runaway reproduced; emergency-STOP source hardening applied, post-fix HIL required |
 | Sky Map target → Scheduler | ✅ HIL |
 | Sky Map target → Mount tab | 🟡 repeat HIL |
 | Meridian flip automation | ⬜ OAL 1.0 |
@@ -151,12 +165,12 @@ The native mount stack is considered geometrically functional. Current mount-sid
 
 | Capability | State |
 |---|---|
-| QHY discovery/connect | ✅ historical HIL |
+| QHY discovery/connect | ✅ historical HIL + 2026-09-22 physical QHY5III462C reconnect/capture |
 | FITS | ✅ HIL |
 | Native Live View | ✅ HIL |
 | Still capture after Live View | ✅ HIL |
 | Gain/offset/binning | ✅ |
-| 8-bit high-rate mode | ✅ |
+| 8-bit high-rate mode | ✅ implementation; physical native Live View observed 2026-09-22, MAX-FPS telemetry gate still pending |
 | 16-bit mode | ✅ |
 | Bayer/raw | ✅ |
 | Hardware ROI | ✅ implementation |
@@ -542,7 +556,7 @@ API/profile foundations exist for Filter Wheel, Rotator, Dome/Roof, Weather, GPS
 | Release notes | ✅ development checkpoint |
 | Signed checksums | ⬜ release |
 
-Current repository static qualification: **91/91 scripts PASS**, including Adaptive Desktop, Restricted Sky/Assisted Polar, WebRTC, high-rate/Dual-Live, Windows Qt discovery, ZWO EAF ABI and Scheduler link-contract guards.
+Current repository static qualification: **93/93 scripts PASS**, including Adaptive Desktop, Restricted Sky/Assisted Polar, WebRTC, high-rate/Dual-Live, Windows Qt discovery, ZWO EAF ABI, Scheduler link-contract and qualification shell-parity guards.
 
 ## What currently blocks 0.3 Beta
 
@@ -554,17 +568,18 @@ The old `Clean Windows build` blocker is closed. Current P0 is:
 4. 🟡 Preview 15/30/60/MAX without reducing recording FPS.
 5. 🟡 Actual WebRTC transport + failure/fallback HIL.
 6. 🟡 Main + Guide Dual Live HIL.
-7. 🟡 30–50 direct-Wi-Fi manual press/release/direction-change HIL.
-8. 🟡 Scene autofocus HIL and repeatability.
-9. 🟡 Sparse-scene still auto-exposure convergence/LOCK HIL.
-10. 🟡 Scheduler DSO HIL.
-11. 🟡 ASTAP solve + recenter HIL.
-12. 🟡 Planetary SER/ROI executor HIL.
-13. 🟡 Mosaic 2×2 + footprint overlay HIL.
-14. 🟡 Polar Alignment real-sky HIL.
-15. 🟡 Discovery/hotplug regression.
-16. ⬜ Windows portable release + clean-machine test.
-17. 🟡 Deploy the **current** site/docs to `openastro.link` (DNS/HTTPS are already live; deployed content is stale).
+7. ❌ 2026-09-22 direct-Wi-Fi timeout/runaway safety regression reproduced; emergency STOP hardening is source-complete, now rerun 30–50 press/release/direction changes before promotion.
+8. ✅ Brightest-region marker/coordinates verified on a known bright target after the `(4,4)` fix (`x≈232,y≈24`).
+9. ❌/🟡 2026-09-22 AF near-focus regression reproduced in Stars/Scene/Bahtinov; source HFR/micro-refine hardening applied, post-fix repeatability HIL required.
+10. 🟡 Sparse-scene still auto-exposure convergence/LOCK HIL.
+11. 🟡 Scheduler DSO HIL.
+12. 🟡 ASTAP solve + recenter HIL.
+13. 🟡 Planetary SER/ROI executor HIL.
+14. 🟡 Mosaic 2×2 + footprint overlay HIL.
+15. 🟡 Polar Alignment real-sky HIL.
+16. 🟡 Discovery/hotplug regression.
+17. ⬜ Windows portable release + clean-machine test.
+18. 🟡 Deploy the **current** site/docs to `openastro.link` (DNS/HTTPS are already live; deployed content is stale).
 
 Mount geometry is no longer a Beta blocker. Windows compilation is no longer a blocker. WebRTC implementation is no longer a blocker; **physical transport/camera qualification is**.
 

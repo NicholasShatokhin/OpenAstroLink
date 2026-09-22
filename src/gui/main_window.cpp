@@ -3,6 +3,7 @@
 #include "gui/stellarium_remote_control_client.h"
 #include "core/equatorial_frames.h"
 #include "core/mount_geometry.h"
+#include "algorithms/bright_region_detector.h"
 #include "backends/ascom_classic_mount.h"
 #include <QAction>
 #include <QActionGroup>
@@ -113,16 +114,6 @@ static QImage blackToRedPreview(const QImage &input){
     const QImage gray=input.convertToFormat(QImage::Format_Grayscale8);QImage out(gray.width(),gray.height(),QImage::Format_RGB888);
     for(int y=0;y<gray.height();++y){const uchar*g=gray.constScanLine(y);uchar*r=out.scanLine(y);for(int x=0;x<gray.width();++x){r[3*x]=g[x];r[3*x+1]=0;r[3*x+2]=0;}}
     return out;
-}
-static QPointF brightestRegion(const QImage &input,bool *valid,double *contrast){
-    if(valid)*valid=false;if(contrast)*contrast=0.0;if(input.isNull())return{};
-    QImage g=input.convertToFormat(QImage::Format_Grayscale8);const double sx=g.width(),sy=g.height();
-    if(std::max(g.width(),g.height())>800)g=g.scaled(800,800,Qt::KeepAspectRatio,Qt::FastTransformation);
-    const int block=std::clamp(std::min(g.width(),g.height())/32,8,32);double total=0;quint64 count=0,best=-1;int bx=0,by=0;
-    for(int y=0;y<g.height();++y){const uchar*r=g.constScanLine(y);for(int x=0;x<g.width();++x){total+=r[x];++count;}}
-    for(int y=0;y+block<=g.height();y+=std::max(4,block/2))for(int x=0;x+block<=g.width();x+=std::max(4,block/2)){double sum=0;for(int yy=0;yy<block;++yy){const uchar*r=g.constScanLine(y+yy);for(int xx=0;xx<block;++xx)sum+=r[x+xx];}const double mean=sum/double(block*block);if(mean>best){best=mean;bx=x;by=y;}}
-    const double global=count?total/double(count):0.0;if(contrast)*contrast=best-global;if(best<global+2.0)return{};if(valid)*valid=true;
-    return QPointF((bx+0.5*block)*sx/double(g.width()),(by+0.5*block)*sy/double(g.height()));
 }
 MainWindow::MainWindow(ObservatoryController*c,QWidget*p):QMainWindow(p),c_(c){
     uiTheme_=loadUiTheme();setWindowTitle("OpenAstroSuite / OpenAstroLink");setMinimumSize(900,600);resize(1500,900);
@@ -302,11 +293,23 @@ void MainWindow::updateSkySelectionText(){
 QWidget *MainWindow::buildDevicesTab(){auto*w=new QWidget;auto*l=new QVBoxLayout(w);
     auto make=[&](const QString&name,QComboBox*&combo,QLineEdit*&endpoint,QLabel*&status,const QStringList&items,auto connectCallback,auto disconnectCallback){
         auto*g=new QGroupBox(name);auto*f=new QFormLayout(g);combo=new QComboBox;populateBackendCombo(combo,items);endpoint=new QLineEdit;status=new QLabel("Disconnected");status->setWordWrap(true);auto*b=new QPushButton("Connect / reconnect");auto*d=new QPushButton("Disconnect");
+        combo->setProperty("oasUserSelectionDirty",false);
+        connect(combo,QOverload<int>::of(&QComboBox::activated),this,[combo](int){combo->setProperty("oasUserSelectionDirty",true);});
+        connect(endpoint,&QLineEdit::textEdited,this,[combo](const QString&){combo->setProperty("oasUserSelectionDirty",true);});
         f->addRow("Backend",combo);f->addRow("Endpoint / index",endpoint);f->addRow("Status",status);f->addRow(b);f->addRow(d);
-        connect(b,&QPushButton::clicked,this,[this,combo,endpoint,connectCallback](){QString e;if(!(c_->*connectCallback)(combo->currentText(),endpoint->text(),&e))showError(e);else c_->refreshState();});
-        connect(d,&QPushButton::clicked,this,[this,disconnectCallback](){QString e;if(!(c_->*disconnectCallback)(&e))showError(e);else c_->refreshState();});l->addWidget(g);
+        connect(b,&QPushButton::clicked,this,[this,name,combo,endpoint,status,connectCallback](){
+            const QString requestedBackend=combo->currentText();const QString requestedEndpoint=endpoint->text();combo->setProperty("oasUserSelectionDirty",true);
+            QString e;if(!(c_->*connectCallback)(requestedBackend,requestedEndpoint,&e)){
+                const QString reason=e.isEmpty()?QString("Unknown device connection error"):e;
+                appendLog(QString("%1 connect failed: backend=%2 endpoint=%3 — %4").arg(name,requestedBackend,requestedEndpoint,reason));
+                if(status){status->setText(QString("Connect failed for %1 — %2").arg(requestedBackend,reason));status->setStyleSheet(QString("color:%1").arg(themeColor(QColor(170,0,0)).name()));}
+                showError(reason);return;
+            }
+            combo->setProperty("oasUserSelectionDirty",false);c_->refreshState();
+        });
+        connect(d,&QPushButton::clicked,this,[this,combo,disconnectCallback](){QString e;if(!(c_->*disconnectCallback)(&e))showError(e);else{combo->setProperty("oasUserSelectionDirty",false);c_->refreshState();}});l->addWidget(g);
     };
-    make("Camera",cameraBackend_,cameraEndpoint_,cameraDeviceStatus_,c_->cameraBackends(),&ObservatoryController::connectCamera,&ObservatoryController::disconnectCamera);cameraEndpoint_->setText("0");
+    make("Main camera",cameraBackend_,cameraEndpoint_,cameraDeviceStatus_,c_->cameraBackends(),&ObservatoryController::connectCamera,&ObservatoryController::disconnectCamera);cameraEndpoint_->setText("0");
     connect(cameraBackend_,&QComboBox::currentTextChanged,this,[this](const QString&b){
         const bool native=b.startsWith("native:");cameraEndpoint_->setEnabled(!native);
         if(native){cameraEndpoint_->clear();cameraEndpoint_->setPlaceholderText("Transport is owned by the native OAL driver");}
@@ -317,6 +320,7 @@ QWidget *MainWindow::buildDevicesTab(){auto*w=new QWidget;auto*l=new QVBoxLayout
     make("Guide camera",guideCameraBackend_,guideCameraEndpoint_,guideCameraDeviceStatus_,c_->cameraBackends(),&ObservatoryController::connectGuideCamera,&ObservatoryController::disconnectGuideCamera);guideCameraEndpoint_->setText("1");
     connect(guideCameraBackend_,&QComboBox::currentTextChanged,this,[this](const QString&b){const bool native=b.startsWith("native:");guideCameraEndpoint_->setEnabled(!native);if(native){guideCameraEndpoint_->clear();guideCameraEndpoint_->setPlaceholderText("Transport is owned by the native OAL driver");}else guideCameraEndpoint_->setPlaceholderText("Guide camera endpoint / index");});
     if(guideCameraBackend_->currentText().startsWith("native:")){guideCameraEndpoint_->clear();guideCameraEndpoint_->setEnabled(false);guideCameraEndpoint_->setPlaceholderText("Transport is owned by the native OAL driver");}
+    auto*cameraHint=new QLabel("OpenCV/UVC is a compatibility backend, not a native-discovery driver. For a built-in webcam select opencv and use its video index (usually 0). Main and Guide are separate persisted roles; one physical UVC index cannot be assigned to both at once.");cameraHint->setWordWrap(true);cameraHint->setObjectName("oasMutedLabel");l->addWidget(cameraHint);
     make("Mount",mountBackend_,mountEndpoint_,mountDeviceStatus_,c_->mountBackends(),&ObservatoryController::connectMount,&ObservatoryController::disconnectMount);mountEndpoint_->setPlaceholderText("COM3, /dev/ttyUSB0, URL, or INDI host:7624/Exact Device Name");
     lastMountBackend_=mountBackend_->currentText();
     connect(mountBackend_,&QComboBox::currentTextChanged,this,[this](const QString&b){
@@ -471,7 +475,7 @@ void MainWindow::renderCameraFrame(const QImage &image){
         for(double y=center.y()-stepPx;y>=0;y-=stepPx)p.drawLine(QPointF(0,y),QPointF(shown.width(),y));
         p.setPen(themeColor(QColor(140,210,255)));p.drawText(QPointF(8,36),QString("Angular grid: %1′  scale=%2″/px").arg(stepArcmin,0,'g',3).arg(scaleArcsecPerPx,0,'f',3));
     }
-    bool valid=false;double contrast=0.0;const QPointF bright=brightestRegion(image,&valid,&contrast);
+    const BrightRegionResult brightResult=detectBrightRegion(image);const bool valid=brightResult.valid;const double contrast=brightResult.contrast;const QPointF bright=brightResult.centerPx;
     if(liveHighlight_&&liveHighlight_->isChecked()&&valid){p.setPen(QPen(themeColor(QColor(255,210,40)),2));const int r=std::max(14,std::min(shown.width(),shown.height())/40);p.drawEllipse(bright,r,r);p.drawLine(bright+QPointF(-r*1.4,0),bright+QPointF(r*1.4,0));p.drawLine(bright+QPointF(0,-r*1.4),bright+QPointF(0,r*1.4));}
     p.end();rawImage_->setPixmap(QPixmap::fromImage(shown).scaled(rawImage_->size(),Qt::KeepAspectRatio,Qt::SmoothTransformation));
     if(liveTargetStatus_){
@@ -840,7 +844,7 @@ void MainWindow::updateDeviceStatusFromState(const QJsonObject&state){
     struct Ui{QString type;QString role;QComboBox*backend;QLineEdit*endpoint;QLabel*status;};
     const Ui ui[]={{"camera","main",cameraBackend_,cameraEndpoint_,cameraDeviceStatus_},{"camera","guide",guideCameraBackend_,guideCameraEndpoint_,guideCameraDeviceStatus_},{"mount","main",mountBackend_,mountEndpoint_,mountDeviceStatus_},{"focuser","main",focuserBackend_,focuserEndpoint_,focuserDeviceStatus_}};
     const auto devices=state.value("devices").toArray();
-    for(const auto &x:ui){if(!x.status)continue;QJsonObject found;for(const auto&v:devices){auto o=v.toObject();const QString role=o.value("role").toString("main");if(o.value("type").toString()==x.type&&role==x.role&&o.value("connected").toBool()){found=o;break;}}if(found.isEmpty()){x.status->setText("Disconnected");x.status->setStyleSheet(QString("color:%1").arg(themeColor(QColor(170,0,0)).name()));continue;}const QString backend=found.value("backend").toString();const QString endpoint=found.value("endpoint").toString();const QString name=found.value("name").toString();x.status->setText(QString("Connected — %1 (%2)").arg(name,backend));x.status->setStyleSheet(QString("color:%1").arg(themeColor(QColor(0,136,0)).name()));if(x.backend){int i=x.backend->findText(backend);if(i>=0)x.backend->setCurrentIndex(i);}if(x.endpoint&&!endpoint.isNull())x.endpoint->setText(endpoint);}
+    for(const auto &x:ui){if(!x.status)continue;QJsonObject found;for(const auto&v:devices){auto o=v.toObject();const QString role=o.value("role").toString("main");if(o.value("type").toString()==x.type&&role==x.role&&o.value("connected").toBool()){found=o;break;}}if(found.isEmpty()){x.status->setText("Disconnected");x.status->setStyleSheet(QString("color:%1").arg(themeColor(QColor(170,0,0)).name()));continue;}const QString backend=found.value("backend").toString();const QString endpoint=found.value("endpoint").toString();const QString name=found.value("name").toString();const bool preservePendingSelection=x.backend&&x.backend->property("oasUserSelectionDirty").toBool();if(preservePendingSelection&&x.backend->currentText()!=backend){x.status->setText(QString("Still connected — %1 (%2). Selected %3 is not applied.").arg(name,backend,x.backend->currentText()));x.status->setStyleSheet(QString("color:%1").arg(themeColor(QColor(170,100,0)).name()));}else{x.status->setText(QString("Connected — %1 (%2)").arg(name,backend));x.status->setStyleSheet(QString("color:%1").arg(themeColor(QColor(0,136,0)).name()));}if(!preservePendingSelection){if(x.backend){int i=x.backend->findText(backend);if(i>=0)x.backend->setCurrentIndex(i);}if(x.endpoint&&!endpoint.isNull())x.endpoint->setText(endpoint);}}
 }
 void MainWindow::updateOperation(const QJsonObject&o){if(o.isEmpty())return;const QString id=o.value("id").toString();if(id.isEmpty())return;const QString state=o.value("state").toString();const QString kind=o.value("kind").toString();const int pct=int(o.value("progress").toDouble()*100.0);QStringList locks;for(const auto&v:o.value("resourceLocks").toArray())locks<<v.toString();const QString text=QString("%1  %2  %3  %4%  [%5]").arg(kind,id,state).arg(pct).arg(locks.join(","));if(operationsList_){QListWidgetItem*item=nullptr;for(int i=0;i<operationsList_->count();++i)if(operationsList_->item(i)->data(Qt::UserRole).toString()==id){item=operationsList_->item(i);break;}if(!item){item=new QListWidgetItem(operationsList_);item->setData(Qt::UserRole,id);}item->setText(text);}
     if(kind=="camera.live-view"&&(state=="queued"||state=="running")&&liveViewOperationId_.isEmpty()){liveViewOperationId_=id;setLiveViewBusy(true);}

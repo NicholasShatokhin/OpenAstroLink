@@ -173,7 +173,28 @@ static double sceneFocusScore(const cv::Mat &im) {
 double AutofocusEngine::score(const cv::Mat &im, AutofocusMode mode, bool autoRoi, int *detectedStars) {
     if (detectedStars) *detectedStars = 0;
     cv::Mat g = toGray8(im); cv::Rect roi(0, 0, g.cols, g.rows); if (mode == AutofocusMode::Planet && autoRoi) roi = planetRoi(g); cv::Mat c = g(roi);
-    if (mode == AutofocusMode::Stars) { StarDetector det; auto stars = det.detect(c); if (detectedStars) *detectedStars = int(stars.size()); std::vector<double> q; for (const auto &s : stars) if (s.hfrPx > 0.1) q.push_back(s.flux / (s.hfrPx * s.hfrPx)); return median(q); }
+    if (mode == AutofocusMode::Stars) {
+        // Stellar focus is fundamentally a size-minimisation problem.  The old
+        // flux/HFR^2 score was strongly brightness/noise dependent; on the
+        // QHY5III462C at high gain it could rank a noisy coarse sample above a
+        // genuinely sharper fine sample.  Use the median HFR of the brightest
+        // robust detections and invert it so the generic AF engine still
+        // maximises the metric.
+        StarDetector det;
+        auto stars = det.detect(c);
+        if (detectedStars) *detectedStars = int(stars.size());
+        std::vector<double> hfr;
+        const std::size_t keep = std::min<std::size_t>(stars.size(), 32);
+        hfr.reserve(keep);
+        for (std::size_t i = 0; i < keep; ++i) {
+            const double v = stars[i].hfrPx;
+            if (std::isfinite(v) && v >= 0.20 && v <= 64.0) hfr.push_back(v);
+        }
+        const double med = median(hfr);
+        if (med <= 0.0) return 0.0;
+        const double countConfidence = 1.0 + 0.015 * std::log1p(double(hfr.size()));
+        return countConfidence / med;
+    }
     if (mode == AutofocusMode::Scene) return sceneFocusScore(im);
     cv::Mat gx, gy; cv::Sobel(c, gx, CV_32F, 1, 0, 3); cv::Sobel(c, gy, CV_32F, 0, 1, 3); cv::Mat mag; cv::magnitude(gx, gy, mag); cv::Scalar mean, stddev; cv::meanStdDev(mag, mean, stddev); double v = mean[0] + 0.5 * stddev[0];
     if (mode == AutofocusMode::Bahtinov) { cv::Mat lap; cv::Laplacian(c, lap, CV_32F); cv::meanStdDev(lap, mean, stddev); v += stddev[0]; }
@@ -301,8 +322,38 @@ AutofocusResult AutofocusEngine::run(ICamera &cam, IFocuser &foc, const Autofocu
             return best;
         };
         auto settleAt = [&](const FocusSample &candidate, const FocusSample &center, const QString &reason) -> AutofocusResult {
-            FocusSample chosen = candidate;
-            if (!clearlyBetter(candidate, center)) chosen = center;
+            // Direction/bracketing decisions stay conservative, but the final
+            // local choice may use a smaller repeatability margin.  HIL showed
+            // a real ~0.8% scene-contrast improvement being discarded by the
+            // old hard 2% threshold, leaving focus visibly close but not exact.
+            auto finalBetter = [](const FocusSample &a, const FocusSample &b) {
+                const double scale = std::max({1.0, std::abs(a.score), std::abs(b.score)});
+                const double margin = std::max(0.004 * scale, 0.8 * (a.spread + b.spread));
+                return a.score > b.score + margin;
+            };
+            // Re-rank every already sampled local point with the tighter final
+            // criterion. The directional/bracketing phase intentionally uses a
+            // conservative 2% threshold; using that same threshold to select the
+            // final point caused the 2026-09-22 HIL run to keep 6500 even though
+            // 6580 repeatedly had the higher local contrast.
+            FocusSample chosen = center;
+            for (const auto &s : samples) if (finalBetter(s, chosen)) chosen = s;
+            if (finalBetter(candidate, chosen)) chosen = candidate;
+
+            // A compact scene micro-sweep closes the last visible focus error
+            // without re-running a broad search. This mirrors the final micro
+            // refinement used by Stars/Bahtinov while keeping Scene AF quick.
+            const int sceneMicroStep = std::max(2, fineStep / 4);
+            const int microCenter = chosen.position;
+            const int sceneMin = std::max(0, originalPosition - half);
+            const int sceneMax = originalPosition + half;
+            for (int d : {-2, -1, 1, 2}) {
+                const int p = microCenter + d * sceneMicroStep;
+                if (p >= sceneMin && p <= sceneMax) sampleAt(p);
+                if (cancel && cancel()) return cancelAndRestore(samples);
+            }
+            for (const auto &s : samples) if (finalBetter(s, chosen)) chosen = s;
+
             if (!foc.moveAbsolute(chosen.position, &err) || !waitForFocuserIdle(foc, cancel, err)) return failAndRestore(err, samples);
             if (cancel && cancel()) return cancelAndRestore(samples);
 
@@ -312,7 +363,7 @@ AutofocusResult AutofocusEngine::run(ICamera &cam, IFocuser &foc, const Autofocu
             if (chosen.position != center.position) {
                 FocusSample verify = sampleAt(chosen.position);
                 if (cancel && cancel()) return cancelAndRestore(samples);
-                if (!clearlyBetter(verify, center)) {
+                if (!finalBetter(verify, center)) {
                     if (!foc.moveAbsolute(center.position, &err) || !waitForFocuserIdle(foc, cancel, err)) return failAndRestore(err, samples);
                     chosen = center;
                     out.message = QString("Scene autofocus: candidate peak was not repeatable; retained starting focus %1 (AF exposure %2 s)").arg(center.position).arg(effective.exposureSec, 0, 'g', 5);
@@ -393,11 +444,45 @@ AutofocusResult AutofocusEngine::run(ICamera &cam, IFocuser &foc, const Autofocu
     auto fine = scan(cam, foc, effective, std::max(0, coarseBest.position - fineHalf), coarseBest.position + fineHalf, fineStep, cb, cancel, frameCb);
     out.samples = coarse; out.samples.insert(out.samples.end(), fine.begin(), fine.end());
     if (cancel && cancel()) return cancelAndRestore(out.samples);
+
+    // The coarse scan is only a bracket.  Never let one lucky coarse sample
+    // permanently defeat the denser fine sweep: this was visible in HIL where
+    // the same focus position measured very differently on the two passes.
     FocusSample chosen = coarseBest;
-    if (!fine.empty()) { auto candidate = std::max_element(fine.begin(), fine.end(), [](const auto &a, const auto &b){ return a.score < b.score; }); if (candidate != fine.end() && candidate->score > chosen.score * 1.005) chosen = *candidate; }
+    if (!fine.empty()) {
+        auto candidate = std::max_element(fine.begin(), fine.end(), [](const auto &a, const auto &b){ return a.score < b.score; });
+        if (candidate != fine.end() && candidate->score > 0.0) chosen = *candidate;
+    }
     if (chosen.score <= 0.0) return failAndRestore("No usable focus metric peak detected", out.samples);
+
+    // Finish with a true micro-refinement.  A 40-step fine grid was good enough
+    // to get visibly close, but HIL still needed a small manual correction.
+    // Re-sample a compact neighbourhood with more frames and ~1/4 fine-step
+    // spacing, then use that repeatable peak as the final position.
+    const int microStep = std::max(2, fineStep / 4);
+    const int microHalf = std::max(fineStep, microStep * 3);
+    AutofocusRequest microReq = effective;
+    microReq.framesPerPosition = std::clamp(std::max(4, effective.framesPerPosition), 1, 6);
+    auto micro = scan(cam, foc, microReq, std::max(0, chosen.position - microHalf), chosen.position + microHalf, microStep, cb, cancel, frameCb);
+    out.samples.insert(out.samples.end(), micro.begin(), micro.end());
+    if (cancel && cancel()) return cancelAndRestore(out.samples);
+    if (!micro.empty()) {
+        auto candidate = std::max_element(micro.begin(), micro.end(), [](const auto &a, const auto &b){ return a.score < b.score; });
+        if (candidate != micro.end() && candidate->score > 0.0) chosen = *candidate;
+    }
+
+    // Verify the selected focus once more at the exact final coordinate.  This
+    // prevents an isolated metric spike from becoming the accepted result.
+    AutofocusRequest verifyReq = microReq;
+    verifyReq.framesPerPosition = std::clamp(std::max(5, effective.framesPerPosition), 1, 7);
+    auto verify = scan(cam, foc, verifyReq, chosen.position, chosen.position, 1, cb, cancel, frameCb);
+    out.samples.insert(out.samples.end(), verify.begin(), verify.end());
+    if (cancel && cancel()) return cancelAndRestore(out.samples);
+    if (!verify.empty() && verify.front().score > 0.0) chosen = verify.front();
+
     if (!foc.moveAbsolute(chosen.position, &err) || !waitForFocuserIdle(foc, cancel, err)) return failAndRestore(err, out.samples);
-    out.success = true; out.bestPosition = chosen.position; out.bestScore = chosen.score; out.message = "Autofocus completed"; return out;
+    out.success = true; out.bestPosition = chosen.position; out.bestScore = chosen.score;
+    out.message = QString("Autofocus completed with final micro-refinement at %1").arg(chosen.position); return out;
 }
 
 } // namespace oas

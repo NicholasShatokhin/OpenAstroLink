@@ -101,7 +101,7 @@ QString mountDiagnosticSnapshot(const QString &backend,const MountStatus &st,con
     return parts.join(" | ");
 }
 QJsonObject solveQualityJson(const SolveFrameQuality &q){
-    return {{"detectedStars",q.detectedStars},{"background",q.background},{"noiseSigma",q.noiseSigma},
+    return {{"detectedStars",q.detectedStars},{"solverDetectedStars",q.solverDetectedStars},{"background",q.background},{"noiseSigma",q.noiseSigma},
             {"p99",q.p99},{"saturationFraction",q.saturationFraction},{"medianHfrPx",q.medianHfrPx}};
 }
 // OpenCV names Bayer conversion constants from the opposite corner relative
@@ -213,7 +213,11 @@ std::shared_ptr<ICamera> makeCameraDevice(const std::shared_ptr<OalDriverPluginL
         else {if(error)*error="Legacy Canon binding could not be migrated: native oal.canon driver not found";return{};}
 #endif
     } else if(backend=="simulated") d=std::make_shared<SimulatedCamera>();
-    else if(backend=="opencv") d=std::make_shared<OpenCvCamera>(endpoint.toInt());
+    else if(backend=="opencv") {
+        const QString value=endpoint.trimmed();bool ok=false;const int index=value.isEmpty()?0:value.toInt(&ok);
+        if((!value.isEmpty()&&!ok)||index<0){if(error)*error="OpenCV endpoint must be a non-negative video device index such as 0";return{};}
+        d=std::make_shared<OpenCvCamera>(index);
+    }
     else if(backend=="oal") d=std::make_shared<OalCameraClient>(QUrl(endpoint));
     else {if(error)*error="Unknown camera backend";return{};}
     return d;
@@ -536,20 +540,50 @@ bool ApplicationController::loadCatalog(const QString&p,QString*e){if(!ensureRes
 bool ApplicationController::loadNeuralModel(const QString&p,QString*e){if(!ensureResourcesAvailable({"solver"},e))return false;bool ok=neuralSolver_->loadModel(p,e);if(ok)emit logMessage("Neural model loaded: "+p);return ok;}
 bool ApplicationController::connectCamera(const QString&b,const QString&e,QString*err){
     if(!ensureResourcesAvailable({"camera"},err))return false;
+    emit logMessage(QString("Main camera connect requested: backend=%1 endpoint=%2").arg(b,e));
     QString note;auto d=makeCameraDevice(driverLoader_,b,e,err,&note);if(!d)return false;
-    // Native backend keys include the concrete driver/device identity. Opening
-    // that same physical camera as both Main and Guide can make one Live
-    // operation stop/reconfigure the other even though OAL has separate role
-    // locks. Reject that ambiguous assignment before touching the vendor SDK.
-    if(guideCamera_&&d->backendName().startsWith("native:")&&d->backendName()==guideCamera_->backendName()){if(err)*err="The same native camera cannot be assigned to both Main and Guide. Select two different physical cameras for Dual Live.";return false;}
-    if(!d->connectDevice(err))return false;camera_=std::move(d);settings_.saveCameraBinding({camera_->backendName(),e,true});
+    const auto samePhysical=[](const std::shared_ptr<ICamera>&a,const std::shared_ptr<ICamera>&other){
+        if(!a||!other)return false;
+        if(a->backendName().startsWith("native:")&&other->backendName().startsWith("native:"))return a->backendName()==other->backendName();
+        if(a->backendName()=="opencv"&&other->backendName()=="opencv")return a->id()==other->id();
+        return false;
+    };
+    if(camera_&&camera_->connectionState()==ConnectionState::Connected&&camera_->backendName()==d->backendName()&&camera_->id()==d->id()){
+        settings_.saveCameraBinding({camera_->backendName(),e,true});
+        emit logMessage("Main camera already connected; repeated connect request is idempotent: "+camera_->displayName());
+        if(err)err->clear();emitState();return true;
+    }
+    // Native identities and OpenCV camera indices represent one physical
+    // capture device. Never allow the same device to back both roles.
+    if(samePhysical(d,guideCamera_)){if(err)*err=d->backendName().startsWith("native:")
+        ?"The same native camera cannot be assigned to both Main and Guide. Select two different physical cameras for Dual Live."
+        :"The same OpenCV/UVC camera index cannot be assigned to both Main and Guide. Select a different video device index.";return false;}
+    if(!d->connectDevice(err)){emit logMessage(QString("Main camera connect failed: backend=%1 endpoint=%2 — %3").arg(b).arg(e).arg(err?*err:QString("unknown error")));return false;}
+    auto previous=std::move(camera_);camera_=std::move(d);settings_.saveCameraBinding({camera_->backendName(),e,true});
+    if(previous){const QString old=previous->displayName();previous->disconnectDevice();emit logMessage("Main camera replaced: "+old+" -> "+camera_->displayName());}
     if(!note.isEmpty())emit logMessage(note);emit logMessage("Main camera connected: "+camera_->displayName());emitState();return true;
 }
 bool ApplicationController::connectGuideCamera(const QString&b,const QString&e,QString*err){
     if(!ensureResourcesAvailable({"camera.guide"},err))return false;
+    emit logMessage(QString("Guide camera connect requested: backend=%1 endpoint=%2").arg(b,e));
     QString note;auto d=makeCameraDevice(driverLoader_,b,e,err,&note);if(!d)return false;
-    if(camera_&&d->backendName().startsWith("native:")&&d->backendName()==camera_->backendName()){if(err)*err="The same native camera cannot be assigned to both Main and Guide. Select two different physical cameras for Dual Live.";return false;}
-    if(!d->connectDevice(err))return false;guideCamera_=std::move(d);settings_.saveGuideCameraBinding({guideCamera_->backendName(),e,true});
+    const auto samePhysical=[](const std::shared_ptr<ICamera>&a,const std::shared_ptr<ICamera>&other){
+        if(!a||!other)return false;
+        if(a->backendName().startsWith("native:")&&other->backendName().startsWith("native:"))return a->backendName()==other->backendName();
+        if(a->backendName()=="opencv"&&other->backendName()=="opencv")return a->id()==other->id();
+        return false;
+    };
+    if(guideCamera_&&guideCamera_->connectionState()==ConnectionState::Connected&&guideCamera_->backendName()==d->backendName()&&guideCamera_->id()==d->id()){
+        settings_.saveGuideCameraBinding({guideCamera_->backendName(),e,true});
+        emit logMessage("Guide camera already connected; repeated connect request is idempotent: "+guideCamera_->displayName());
+        if(err)err->clear();emitState();return true;
+    }
+    if(samePhysical(d,camera_)){if(err)*err=d->backendName().startsWith("native:")
+        ?"The same native camera cannot be assigned to both Main and Guide. Select two different physical cameras for Dual Live."
+        :"The same OpenCV/UVC camera index cannot be assigned to both Main and Guide. Select a different video device index.";return false;}
+    if(!d->connectDevice(err)){emit logMessage(QString("Guide camera connect failed: backend=%1 endpoint=%2 — %3").arg(b).arg(e).arg(err?*err:QString("unknown error")));return false;}
+    auto previous=std::move(guideCamera_);guideCamera_=std::move(d);settings_.saveGuideCameraBinding({guideCamera_->backendName(),e,true});
+    if(previous){const QString old=previous->displayName();previous->disconnectDevice();emit logMessage("Guide camera replaced: "+old+" -> "+guideCamera_->displayName());}
     if(!note.isEmpty())emit logMessage(note);emit logMessage("Guide camera connected: "+guideCamera_->displayName());emitState();return true;
 }
 bool ApplicationController::connectMount(const QString&b,const QString&e,QString*err){
@@ -1104,16 +1138,29 @@ QString ApplicationController::startAdaptiveSolve(const AdaptiveSolveRequest&req
             QString prepWarning;lastPrepared=adaptiveSolvePreprocessor_.prepare(frames,r.registerFrames,r.equalizeBackground,&prepWarning);
             if(lastPrepared.frame.image.empty()){out.problem={{"code","ADAPTIVE_SOLVE_PREPROCESS_FAILED"},{"message",prepWarning.isEmpty()?"Could not prepare solver frame":prepWarning}};return out;}
             QJsonObject diag{{"attempt",attempt+1},{"capturedFrames",frameCount},{"registeredFrames",lastPrepared.registeredFrames},{"singleExposureSec",exposure.exposureSec},{"effectiveExposureSec",lastPrepared.frame.exposureSec},{"quality",solveQualityJson(lastPrepared.quality)}};if(!prepWarning.isEmpty())diag["warning"]=prepWarning;
-            const bool finalAttempt=attempt==r.maxAttempts-1;const bool enoughStars=lastPrepared.quality.detectedStars>=r.minStarsForSolve;
+            const bool finalAttempt=attempt==r.maxAttempts-1;
+            const int rawStars=lastPrepared.quality.detectedStars;
+            const int solverStars=lastPrepared.quality.solverDetectedStars;
+            const int visibleStars=std::max(rawStars,solverStars);
+            const bool enoughStars=visibleStars>=r.minStarsForSolve;
+            diag["rawDetectedStars"]=rawStars;diag["solverDetectedStars"]=solverStars;diag["visibleStars"]=visibleStars;
             if(!finalAttempt){
+                // Exposure feedback must stay in the *linear camera domain*.
+                // Solver preprocessing deliberately stretches/equalizes the
+                // image and therefore cannot be used as a photometric meter.
                 double multiplier=r.exposureGrowth;QString exposureDecision="increase exposure for more stellar signal";
-                if(lastPrepared.quality.saturationFraction>0.01||lastPrepared.quality.background>0.45){multiplier=0.65;exposureDecision="reduce exposure: bright/clipped background";}
-                else if(lastPrepared.quality.background>=0.12&&lastPrepared.quality.p99>=0.55){multiplier=std::min(1.15,r.exposureGrowth);exposureDecision="small exposure increase: background already adequate";}
+                if(lastPrepared.quality.saturationFraction>0.01||lastPrepared.quality.background>0.45){
+                    multiplier=0.65;exposureDecision="reduce exposure: raw frame is bright/clipped";
+                }else if(rawStars<r.minStarsForSolve||lastPrepared.quality.p99<0.20){
+                    multiplier=std::max(1.50,r.exposureGrowth);exposureDecision="increase exposure: too few stars in raw linear frame";
+                }else if(lastPrepared.quality.background>=0.12&&lastPrepared.quality.p99>=0.55){
+                    multiplier=std::min(1.15,r.exposureGrowth);exposureDecision="small exposure increase: raw background already adequate";
+                }
                 adaptiveExposureSec=std::clamp(exposure.exposureSec*multiplier,0.001,r.maxSingleExposureSec);diag["nextExposureSec"]=adaptiveExposureSec;diag["exposureDecision"]=exposureDecision;
             }
-            if(!enoughStars&&!finalAttempt){diag["solverInvoked"]=false;diag["decision"]=QString("Only %1 stars detected; collect more short frames").arg(lastPrepared.quality.detectedStars);attempts.append(diag);ctx.reportProgress(0.72,"solve.quality",diag);continue;}
+            if(!enoughStars&&!finalAttempt){diag["solverInvoked"]=false;diag["decision"]=QString("Only %1 raw / %2 solver-frame stars detected; increase linear exposure before solving").arg(rawStars).arg(solverStars);attempts.append(diag);ctx.reportProgress(0.72,"solve.quality",diag);continue;}
             SolveHint hint=r.hint;if(hint.raDeg&&hint.decDeg){const double maxRadius=std::clamp(r.hint.searchRadiusDeg,0.1,180.0);hint.searchRadiusDeg=std::min(maxRadius,std::min(180.0,5.0*std::pow(2.0,attempt)));}
-            ctx.reportProgress(0.76+0.18*double(attempt)/std::max(1,r.maxAttempts),"solve.astap",{{"attempt",attempt+1},{"detectedStars",lastPrepared.quality.detectedStars},{"searchRadiusDeg",hint.searchRadiusDeg}});
+            ctx.reportProgress(0.76+0.18*double(attempt)/std::max(1,r.maxAttempts),"solve.astap",{{"attempt",attempt+1},{"detectedStars",visibleStars},{"rawDetectedStars",rawStars},{"solverDetectedStars",solverStars},{"searchRadiusDeg",hint.searchRadiusDeg}});
             lastResult=solver->solve(lastPrepared.frame,profile,hint);diag["solverInvoked"]=true;diag["solveSuccess"]=lastResult.success;diag["solverMessage"]=lastResult.message;diag["searchRadiusDeg"]=hint.searchRadiusDeg;attempts.append(diag);
             if(lastResult.success){
                 QMetaObject::invokeMethod(this,[this,frame=lastPrepared.frame,result=lastResult](){commitCapturedFrame(frame);lastSolve_=result;if(auto sf=solvedSkyFrame(frame,lastSolve_);sf.valid)lastSolvedFrame_=sf;auto j=solveEventJson(lastSolve_,lastSolvedFrame_);emit solveCompleted(j);if(oalWsServer_)oalWsServer_->broadcast("solveResult",j);emit logMessage(lastSolve_.message);emitState();},Qt::BlockingQueuedConnection);
@@ -1245,7 +1292,7 @@ QString ApplicationController::startMountSlew(const EquatorialCoord&t,QString*e)
     });
     emit logMessage(QString("Mount slew operation accepted: %1 → RA=%2°, DEC=%3° J2000").arg(id).arg(target.raDeg,0,'f',6).arg(target.decDeg,0,'f',6));return id;
 }
-bool ApplicationController::abortMountMotion(QString*e){QString owner;if(operations_.isResourceLocked("mount",&owner))operations_.cancel(owner,nullptr);if(!mount_){if(e)*e="No mount connected";return false;}bool ok=mount_->abortMotion(e);if(ok)emit logMessage("Mount motion abort requested");emitState();return ok;}
+bool ApplicationController::abortMountMotion(QString*e){QString owner;if(operations_.isResourceLocked("mount",&owner))operations_.cancel(owner,nullptr);if(!mount_){if(e)*e="No mount connected";return false;}bool ok=mount_->abortMotion(e);if(ok)emit logMessage("Mount motion abort requested");/* Safety path: return the HTTP response immediately. A synchronous emitState() would perform another mount-status transaction and can mask a successfully transmitted emergency STOP behind an HTTP timeout. */return ok;}
 bool ApplicationController::syncMount(const EquatorialCoord&t,QString*e){
     if(!ensureResourcesAvailable({"mount"},e))return false;
     if(!mount_){if(e)*e="No mount connected";return false;}
@@ -1310,7 +1357,7 @@ bool ApplicationController::setCurrentMountAsPark(QString*e){
     return true;
 }
 bool ApplicationController::pulseGuide(GuideDirection d,int ms,QString*e){if(!ensureResourcesAvailable({"mount"},e))return false;if(!mount_){if(e)*e="No mount connected";return false;}return mount_->pulseGuide(d,ms,e);}
-bool ApplicationController::manualMountSlew(int a1,int a2,int rate,QString*e){if(!ensureResourcesAvailable({"mount"},e))return false;if(!mount_){if(e)*e="No mount connected";return false;}const bool ok=mount_->manualSlew(std::clamp(a1,-1,1),std::clamp(a2,-1,1),std::clamp(rate,0,9),e);if(ok){emit logMessage(QString("Manual mount slew: axis1=%1 axis2=%2 rate=%3").arg(a1).arg(a2).arg(rate));emitState();}return ok;}
+bool ApplicationController::manualMountSlew(int a1,int a2,int rate,QString*e){a1=std::clamp(a1,-1,1);a2=std::clamp(a2,-1,1);rate=std::clamp(rate,0,9);const bool safetyStop=(a1==0&&a2==0);if(!safetyStop&&!ensureResourcesAvailable({"mount"},e))return false;if(!mount_){if(e)*e="No mount connected";return false;}if(safetyStop){QString owner;if(operations_.isResourceLocked("mount",&owner))operations_.cancel(owner,nullptr);}const bool ok=mount_->manualSlew(a1,a2,rate,e);if(ok){emit logMessage(QString("Manual mount slew: axis1=%1 axis2=%2 rate=%3").arg(a1).arg(a2).arg(rate));/* Do not call emitState() in the press/release hot path: stateJson() performs mount I/O and can delay the next safety-critical STOP request on a degraded Wi-Fi link. */}return ok;}
 GuidingStatus ApplicationController::startGuiding(){if(lastSolve_.success)guiding_.setTarget({lastSolve_.raDeg,lastSolve_.decDeg});auto s=guiding_.status();auto j=QJsonObject{{"active",s.active},{"raErrorArcsec",s.raErrorArcsec},{"decErrorArcsec",s.decErrorArcsec},{"rmsArcsec",s.rmsArcsec}};emit guidingChanged(j);if(oalWsServer_)oalWsServer_->broadcast("guidingUpdate",j);return s;}
 GuidingStatus ApplicationController::stopGuiding(){guiding_.stop();auto s=guiding_.status();auto j=QJsonObject{{"active",s.active},{"raErrorArcsec",s.raErrorArcsec},{"decErrorArcsec",s.decErrorArcsec},{"rmsArcsec",s.rmsArcsec}};emit guidingChanged(j);if(oalWsServer_)oalWsServer_->broadcast("guidingUpdate",j);return s;}
 GuidingStatus ApplicationController::guideUsingLastSolve(){QString busy;if(!ensureResourcesAvailable({"mount"},&busy)){emit logMessage("Guide update skipped: "+busy);return guiding_.status();}auto s=guiding_.update({lastSolve_.raDeg,lastSolve_.decDeg},mount_.get());auto j=QJsonObject{{"active",s.active},{"raErrorArcsec",s.raErrorArcsec},{"decErrorArcsec",s.decErrorArcsec},{"rmsArcsec",s.rmsArcsec}};emit guidingChanged(j);if(oalWsServer_)oalWsServer_->broadcast("guidingUpdate",j);return s;}

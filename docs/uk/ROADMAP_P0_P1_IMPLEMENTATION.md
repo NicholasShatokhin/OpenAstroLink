@@ -1,3 +1,7 @@
+> **2026-09-22 night-workflow HIL regression + source hardening (post-buildfix4, rebuild pending):** physical QHY5III462C basic capture/FITS/native Live View мають позитивний HIL, але відтворено три release-critical defects. Star/Scene/Bahtinov AF доходив до near-focus, але міг зупинитися раніше найкращої точки; на sparse high-gain field star telemetry майже всюди впиралася в detector cap `stars=100`. Star detector тепер використовує local background/MAD/SNR/HFR, stellar AF — median HFR, generic AF отримав final micro-refinement/verification, а Scene AF — менш надмірно консервативний final selection. Direct SynScan/EQDrive Wi-Fi manual motion отримав **safety FAIL** при деградації UDP: STOP не підтвердився, одна вісь продовжила рух до reboot mount. Source тепер серіалізує UDP transactions, відкидає stale replies після timeout, жорстко обмежує latency manual/status і багаторазово шле out-of-band instant STOP **обом осям до будь-якого ACK/status wait**; synchronous full-state poll прибрано з press/release hot path. Plate solve на sparse field коректно мав лише 0–3 usable matches, але adaptive exposure міряв уже robust-stretched solver image і хибно зменшував темну експозицію `1.5 -> 0.975 -> 0.63375 s`; feedback переведено на raw-linear statistics, processed-frame stars рахуються окремо. Попередній baseline static qualification — **94/94 PASS**; targeted guards для цих змін, direct-MC v9/parity, QHY Live та high-rate/Dual-Live проходять. Fresh Windows compile і post-fix physical HIL ще обов'язкові. **Geometry v9, `Axis1Sign=+1`, `Axis2Sign=-1`, Home/Park і serial/Wi-Fi polarity parity не змінювались.**
+
+> **Finder delta 2026-09-21:** OpenCV/UVC Main Live View фізично підтверджено. Post-fix finder check тепер закритий: Windows HIL ставить marker найяскравішої області на відому домінуючу лампу (`x≈232,y≈24`). Scene-AF repeatability HIL можна продовжувати з виправленим target acquisition.
+
 > **2026-09-21:** v0.2.10.61-buildfix4 fresh Windows build і baseline Adaptive Desktop runtime/UI HIL закриті. Наступний P0 більше не build plumbing: physical-device/WebRTC/QHY, Wi-Fi manual-control robustness, Scene AF/auto-exposure та end-to-end Scheduler/Astrometry/Planetary/Mosaic/Polar HIL. Multi-resolution/DPI desktop matrix лишається UI hardening, але не повертає старий compile blocker.
 
 # Roadmap OpenAstroLink — immediate execution після v0.2.10.61
@@ -23,7 +27,7 @@
 ## v0.2.10.61-buildfix4 execution order
 
 
-Qualification helper: `scripts/qualify_windows_beta.ps1` фіксує gates 1–4 як JSON/CSV/SER evidence; використовуй `-Mode Registry`, `-Mode QhyHighRate` та `-Mode PreviewMatrix`. Він не замінює physical HIL requirement.
+Qualification helpers надають ті самі gates через PowerShell (`scripts/qualify_windows_beta.ps1`), Windows CMD (`scripts/qualify_windows_beta.cmd`) і Linux shell (`scripts/qualify_linux_beta.sh` / `scripts/qualify_beta.py`). Вони фіксують gates 1–4 як JSON/CSV/SER evidence і не замінюють physical HIL requirement.
 
 1. Runtime-regression native plugin registry: `oal.canon` і `oal.zwo.eaf` мають load без Win32 error 193.
 2. QHY high-rate HIL: short exposure, `Capture FPS=MAX`, `Preview=60`; capture/record/preview FPS і drops.
@@ -99,3 +103,8 @@ Qualification helper: `scripts/qualify_windows_beta.ps1` фіксує gates 1–
 
 - **v0.2.10.59 / Beta:** Qt Widgets Normal + Night Vision + Strict Night Mode; optional black→red display palette для mono/raw; завершити Windows/UI HIL.
 - **OAL 1.0:** залишити Widgets expert desktop client і додати окремий mobile/touch Qt Quick/QML frontend через ті самі OAL HTTP/events/WebRTC interfaces. Hardware ownership у QML не переносити.
+
+### OpenCV/UVC compatibility hardening
+
+- Source hardening: readable-frame connect validation, Windows MSMF -> DirectShow -> auto fallback, idempotent reconnect/replacement diagnostics та Main/Guide same-index guard — реалізовано; **93/93 static PASS**.
+- Залишковий gate: fresh Windows build і HIL на вбудованій webcam (connect, Live View, restart persistence, true-colour path).

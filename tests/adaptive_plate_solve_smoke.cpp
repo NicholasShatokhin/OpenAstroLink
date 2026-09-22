@@ -31,6 +31,21 @@ cv::Mat syntheticUrbanField(int dx, int dy) {
     cv::Mat out; shifted.convertTo(out, CV_16U, 65535.0);
     return out;
 }
+
+cv::Mat syntheticDarkSparseField() {
+    constexpr int w = 640, h = 480;
+    cv::Mat f(h, w, CV_32F, cv::Scalar(0.004f));
+    const cv::Point stars[] = {{120,90},{325,230},{520,365}};
+    for (const auto &p : stars) {
+        cv::Mat impulse = cv::Mat::zeros(h, w, CV_32F);
+        impulse.at<float>(p) = 0.19f;
+        cv::GaussianBlur(impulse, impulse, cv::Size(), 1.2, 1.2, cv::BORDER_REPLICATE);
+        f += impulse;
+    }
+    cv::Mat out; f.convertTo(out, CV_16U, 65535.0);
+    return out;
+}
+
 }
 
 int main(int argc, char **argv) {
@@ -66,7 +81,29 @@ int main(int argc, char **argv) {
         std::cerr << "solver frame lost binning metadata\n";
         return 4;
     }
+    oas::CameraFrame dark;
+    dark.id = "dark-sparse";
+    dark.image = syntheticDarkSparseField();
+    dark.capturedUtc = QDateTime::currentDateTimeUtc();
+    dark.exposureSec = 0.6;
+    dark.gain = 150;
+    std::vector<oas::CameraFrame> darkFrames{dark};
+    const auto darkPrepared = pre.prepare(darkFrames, false, true, &warning);
+    if (darkPrepared.quality.background >= 0.05) {
+        std::cerr << "raw-linear background was overwritten by solver stretch: "
+                  << darkPrepared.quality.background << "\n";
+        return 5;
+    }
+    if (darkPrepared.quality.p99 >= 0.20) {
+        std::cerr << "raw-linear p99 unexpectedly reports a bright frame: "
+                  << darkPrepared.quality.p99 << "\n";
+        return 6;
+    }
+    if (darkPrepared.quality.solverDetectedStars < 0) return 7;
+
     std::cout << "adaptive plate solve smoke PASS: stars=" << prepared.quality.detectedStars
-              << " registered=" << prepared.registeredFrames << "\n";
+              << " registered=" << prepared.registeredFrames
+              << " darkRawBackground=" << darkPrepared.quality.background
+              << " darkSolverStars=" << darkPrepared.quality.solverDetectedStars << "\n";
     return 0;
 }

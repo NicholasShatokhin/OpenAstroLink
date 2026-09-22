@@ -41,19 +41,73 @@ bool SynScanNetworkMount::resolveEndpoint(QHostAddress&host,quint16&port,QString
     QUrl u=text.contains("://")?QUrl(text):QUrl("udp://"+text);if(!u.isValid()||u.host().isEmpty()){if(error)*error="Direct SynScan Wi-Fi endpoint must be auto or the mount/EQDrive Wi-Fi adapter IP[:11880]";return false;}port=quint16(u.port(11880));host=QHostAddress(u.host());if(host.isNull()){const auto info=QHostInfo::fromName(u.host());for(const auto&a:info.addresses())if(a.protocol()==QAbstractSocket::IPv4Protocol){host=a;break;}}if(host.isNull()){if(error)*error="Could not resolve mount/EQDrive Wi-Fi adapter host: "+u.host();return false;}return true;
 }
 
-bool SynScanNetworkMount::exchange(const QByteArray&command,QByteArray&reply,int timeoutMs,QString*error){
-    if(state_!=ConnectionState::Connected||socket_.state()!=QAbstractSocket::BoundState){if(error)*error="Direct SynScan Wi-Fi mount is not connected";return false;}
-    while(socket_.state()==QAbstractSocket::BoundState&&socket_.hasPendingDatagrams())socket_.receiveDatagram();
-    if(socket_.writeDatagram(command,host_,port_)!=command.size()){if(error)*error="Direct SynScan Wi-Fi UDP send failed: "+socket_.errorString();return false;}
-    QElapsedTimer timer;timer.start();reply.clear();while(timer.elapsed()<timeoutMs){if(!socket_.waitForReadyRead(std::min(120,std::max(1,timeoutMs-int(timer.elapsed())))))continue;while(socket_.state()==QAbstractSocket::BoundState&&socket_.hasPendingDatagrams()){const auto dg=socket_.receiveDatagram();if(dg.senderAddress()!=host_||dg.senderPort()!=port_)continue;reply=dg.data();if(reply.contains('\r')||reply.startsWith('=')||reply.startsWith('!'))break;}if(!reply.isEmpty())break;}
-    if(reply.isEmpty()){if(error)*error=QString("Direct SynScan Wi-Fi UDP timeout to %1:%2 for %3").arg(host_.toString()).arg(port_).arg(QString::fromLatin1(command.toHex(' ')));return false;}
-    const std::string r=reply.toStdString();if(oal::skywatcher_mc::isErrorResponse(r)){if(error)*error=QString("Motor Controller rejected command %1: %2").arg(QString::fromLatin1(command).trimmed(),replyText(reply));return false;}if(!oal::skywatcher_mc::isNormalResponse(r)){if(error)*error="Invalid Motor Controller reply: "+replyText(reply);return false;}return true;
+void SynScanNetworkMount::quietDrain(int quietMs){
+    if(socket_.state()!=QAbstractSocket::BoundState)return;
+    QElapsedTimer t;t.start();
+    while(socket_.hasPendingDatagrams())socket_.receiveDatagram();
+    while(t.elapsed()<quietMs){
+        const int remain=quietMs-int(t.elapsed());
+        if(!socket_.waitForReadyRead(std::min(20,std::max(1,remain))))continue;
+        while(socket_.hasPendingDatagrams())socket_.receiveDatagram();
+    }
 }
 
-bool SynScanNetworkMount::axisQuery(char opcode,int axis,QByteArray&payload,QString*error){QByteArray r;if(!exchange(ba(oal::skywatcher_mc::command(opcode,axis)),r,1800,error))return false;payload=QByteArray::fromStdString(oal::skywatcher_mc::responsePayload(r.toStdString()));return true;}
-bool SynScanNetworkMount::axisCommand(char opcode,int axis,const QByteArray&payload,QString*error){QByteArray r;return exchange(ba(oal::skywatcher_mc::command(opcode,axis,payload.toStdString())),r,1800,error);}
+bool SynScanNetworkMount::exchange(const QByteArray&command,QByteArray&reply,int timeoutMs,QString*error){
+    std::lock_guard<std::recursive_mutex> guard(ioMutex_);
+    if(state_!=ConnectionState::Connected||socket_.state()!=QAbstractSocket::BoundState){if(error)*error="Direct SynScan Wi-Fi mount is not connected";return false;}
+    // Motor Controller replies have no transaction IDs. After a timeout, wait
+    // for a short quiet interval and discard late datagrams before issuing the
+    // next request, otherwise an old generic '=' ACK can be consumed by the
+    // following status/motion transaction.
+    if(transportDesynced_){quietDrain(110);transportDesynced_=false;}
+    while(socket_.state()==QAbstractSocket::BoundState&&socket_.hasPendingDatagrams())socket_.receiveDatagram();
+    if(socket_.writeDatagram(command,host_,port_)!=command.size()){transportDesynced_=true;if(error)*error="Direct SynScan Wi-Fi UDP send failed: "+socket_.errorString();return false;}
+    QElapsedTimer timer;timer.start();reply.clear();while(timer.elapsed()<timeoutMs){if(!socket_.waitForReadyRead(std::min(80,std::max(1,timeoutMs-int(timer.elapsed())))))continue;while(socket_.state()==QAbstractSocket::BoundState&&socket_.hasPendingDatagrams()){const auto dg=socket_.receiveDatagram();if(dg.senderAddress()!=host_||dg.senderPort()!=port_)continue;reply=dg.data();if(reply.contains('\r')||reply.startsWith('=')||reply.startsWith('!'))break;}if(!reply.isEmpty())break;}
+    if(reply.isEmpty()){transportDesynced_=true;if(error)*error=QString("Direct SynScan Wi-Fi UDP timeout to %1:%2 for %3").arg(host_.toString()).arg(port_).arg(QString::fromLatin1(command.toHex(' ')));return false;}
+    const std::string r=reply.toStdString();if(oal::skywatcher_mc::isErrorResponse(r)){if(error)*error=QString("Motor Controller rejected command %1: %2").arg(QString::fromLatin1(command).trimmed(),replyText(reply));return false;}if(!oal::skywatcher_mc::isNormalResponse(r)){transportDesynced_=true;if(error)*error="Invalid Motor Controller reply: "+replyText(reply);return false;}transportDesynced_=false;return true;
+}
+
+bool SynScanNetworkMount::axisQuery(char opcode,int axis,QByteArray&payload,QString*error,int timeoutMs){
+    QByteArray r;QString last;
+    // A late generic command ACK has an empty payload. Query replies must have
+    // a payload, so retry once after marking the stream desynchronised rather
+    // than letting a stale ACK poison position/status parsing.
+    for(int attempt=0;attempt<2;++attempt){
+        QString e;if(!exchange(ba(oal::skywatcher_mc::command(opcode,axis)),r,timeoutMs,&e)){last=e;continue;}
+        payload=QByteArray::fromStdString(oal::skywatcher_mc::responsePayload(r.toStdString()));
+        if(!payload.isEmpty()){if(error)error->clear();return true;}
+        transportDesynced_=true;last=QString("Empty/stale Motor Controller reply for axis %1 query %2").arg(axis).arg(QChar(opcode));
+    }
+    if(error)*error=last;return false;
+}
+bool SynScanNetworkMount::axisCommand(char opcode,int axis,const QByteArray&payload,QString*error,int timeoutMs){QByteArray r;return exchange(ba(oal::skywatcher_mc::command(opcode,axis,payload.toStdString())),r,timeoutMs,error);}
+
+bool SynScanNetworkMount::sendEmergencyStopAxisBurst(int axis,int rounds,QString*error){
+    if(host_.isNull()||port_==0){if(error)*error="Direct SynScan Wi-Fi emergency STOP has no resolved mount endpoint";return false;}
+    QUdpSocket emergency;
+    if(!emergency.bind(QHostAddress::AnyIPv4,0,QUdpSocket::ShareAddress)){if(error)*error="Could not bind out-of-band emergency STOP socket: "+emergency.errorString();return false;}
+    const QByteArray stop=ba(oal::skywatcher_mc::instantStop(axis));
+    bool sent=false;rounds=std::clamp(rounds,1,12);
+    for(int i=0;i<rounds;++i){if(emergency.writeDatagram(stop,host_,port_)==stop.size())sent=true;QThread::msleep(12);}
+    if(!sent&&error)*error=QString("Could not transmit out-of-band emergency STOP for axis %1").arg(axis);else if(error)error->clear();
+    return sent;
+}
+
+bool SynScanNetworkMount::sendEmergencyStopBurst(int rounds,QString*error){
+    if(host_.isNull()||port_==0){if(error)*error="Direct SynScan Wi-Fi emergency STOP has no resolved mount endpoint";return false;}
+    QUdpSocket emergency;
+    if(!emergency.bind(QHostAddress::AnyIPv4,0,QUdpSocket::ShareAddress)){if(error)*error="Could not bind out-of-band emergency STOP socket: "+emergency.errorString();return false;}
+    const QByteArray stop1=ba(oal::skywatcher_mc::instantStop(1));
+    const QByteArray stop2=ba(oal::skywatcher_mc::instantStop(2));
+    bool sent1=false,sent2=false;rounds=std::clamp(rounds,1,12);
+    // Critical invariant: every round sends BOTH axes before any ACK/status wait.
+    for(int i=0;i<rounds;++i){if(emergency.writeDatagram(stop1,host_,port_)==stop1.size())sent1=true;if(emergency.writeDatagram(stop2,host_,port_)==stop2.size())sent2=true;QThread::msleep(12);}
+    if((!sent1||!sent2)&&error)*error=QString("Emergency STOP burst transmit failure: axis1=%1 axis2=%2").arg(sent1).arg(sent2);else if(error)error->clear();
+    return sent1&&sent2;
+}
 
 bool SynScanNetworkMount::connectDevice(QString*error){
+    std::lock_guard<std::recursive_mutex> guard(ioMutex_);
     state_=ConnectionState::Connecting;if(!resolveEndpoint(host_,port_,error)){state_=ConnectionState::Error;return false;}if(!socket_.bind(QHostAddress::AnyIPv4,0,QUdpSocket::ShareAddress)){if(error)*error="Could not bind direct SynScan Wi-Fi UDP client: "+socket_.errorString();state_=ConnectionState::Error;return false;}state_=ConnectionState::Connected;
     QByteArray v1,v2,a1,a2,b;if(!axisQuery('e',1,v1,error)||!axisQuery('e',2,v2,error)||!axisQuery('a',1,a1,error)||!axisQuery('a',2,a2,error)){disconnectDevice();state_=ConnectionState::Error;return false;}
     auto c1=oal::skywatcher_mc::decodeU24(a1.toStdString()),c2=oal::skywatcher_mc::decodeU24(a2.toStdString());if(!c1||!c2||*c1==0||*c2==0){if(error)*error="Direct Wi-Fi mount returned invalid counts-per-revolution";disconnectDevice();state_=ConnectionState::Error;return false;}countsPerRev1_=*c1;countsPerRev2_=*c2;if(axisQuery('b',1,b,nullptr)){auto t=oal::skywatcher_mc::decodeU24(b.toStdString());if(t)timerFreq_=*t;}firmware1_=QString::fromLatin1(v1);firmware2_=QString::fromLatin1(v2);
@@ -74,9 +128,9 @@ bool SynScanNetworkMount::connectDevice(QString*error){
     tryAutoHomeSync(nullptr);
     return true;
 }
-void SynScanNetworkMount::disconnectDevice(){state_=ConnectionState::Disconnected;socket_.close();parked_=false;trackingRequested_=false;sessionHomeValid_=false;manualDirection1_=manualDirection2_=0;manualRate1_=manualRate2_=0;}
+void SynScanNetworkMount::disconnectDevice(){std::lock_guard<std::recursive_mutex> guard(ioMutex_);state_=ConnectionState::Disconnected;socket_.close();parked_=false;trackingRequested_=false;sessionHomeValid_=false;manualDirection1_=manualDirection2_=0;manualRate1_=manualRate2_=0;transportDesynced_=false;}
 
-bool SynScanNetworkMount::readAxis(int axis,qint32&position,bool&running,bool&gotoMode,bool&initialized,QString*error){QByteArray p,s;if(!axisQuery('j',axis,p,error)||!axisQuery('f',axis,s,error))return false;auto pos=oal::skywatcher_mc::decodePosition((QByteArray("=")+p+"\r").toStdString());auto st=oal::skywatcher_mc::parseStatus((QByteArray("=")+s+"\r").toStdString());if(!pos||!st.valid){if(error)*error="Could not parse direct Motor Controller axis state";return false;}position=*pos;running=st.running;gotoMode=st.gotoMode;initialized=st.initialized;return true;}
+bool SynScanNetworkMount::readAxis(int axis,qint32&position,bool&running,bool&gotoMode,bool&initialized,QString*error,int timeoutMs){QByteArray p,s;if(!axisQuery('j',axis,p,error,timeoutMs)||!axisQuery('f',axis,s,error,timeoutMs))return false;auto pos=oal::skywatcher_mc::decodePosition((QByteArray("=")+p+"\r").toStdString());auto st=oal::skywatcher_mc::parseStatus((QByteArray("=")+s+"\r").toStdString());if(!pos||!st.valid){if(error)*error="Could not parse direct Motor Controller axis state";return false;}position=*pos;running=st.running;gotoMode=st.gotoMode;initialized=st.initialized;return true;}
 double SynScanNetworkMount::axisDeltaDeg(int axis,qint32 from,qint32 to)const{const double cpr=axis==1?countsPerRev1_:countsPerRev2_;if(cpr<=0)return 0;return double(qint64(to)-qint64(from))*360.0/cpr;}
 MechanicalAxes SynScanNetworkMount::axesFromEncoder(qint32 p1,qint32 p2)const{
     if(countsPerRev1_==0||countsPerRev2_==0||!sessionHomeValid_)return {};
@@ -88,7 +142,10 @@ MechanicalAxes SynScanNetworkMount::axesFromEncoder(qint32 p1,qint32 p2)const{
     return {wrap180(a1),wrap180(a2),true};
 }
 
+void SynScanNetworkMount::configureGeometry(const MountGeometryConfig &c,const ObserverLocation &o){std::lock_guard<std::recursive_mutex> guard(ioMutex_);geometry_.configure(c,o);parked_=false;if(!geometry_.synced()&&state_==ConnectionState::Connected)tryAutoHomeSync(nullptr);}
+
 bool SynScanNetworkMount::tryAutoHomeSync(QString *error){
+    std::lock_guard<std::recursive_mutex> guard(ioMutex_);
     if(!geometry_.config().autoHomeSync)return false;
     qint32 p1=0,p2=0;bool r=false,g=false,i=false;QString e;
     if(!readAxis(1,p1,r,g,i,&e)||!readAxis(2,p2,r,g,i,&e)){if(error)*error=e;return false;}
@@ -104,23 +161,27 @@ bool SynScanNetworkMount::tryAutoHomeSync(QString *error){
     if(error)error->clear();return true;
 }
 
-bool SynScanNetworkMount::status(MountStatus&s,QString*error){qint32 p1=0,p2=0;bool r1=false,r2=false,g1=false,g2=false,i1=false,i2=false;if(!readAxis(1,p1,r1,g1,i1,error)||!readAxis(2,p2,r2,g2,i2,error))return false;const auto axes=axesFromEncoder(p1,p2);s.connection=state_;s.axes=axes;s.geometryType=mountGeometryTypeName(geometry_.config().type);s.slewing=(r1&&g1)||(r2&&g2);s.tracking=trackingRequested_||(r1&&!g1);s.parked=parked_;s.diagnostics["alignmentSource"]=alignmentSource_.isEmpty()?(geometry_.synced()?"restored":"unsynced"):alignmentSource_;s.diagnostics["axis1ControllerCounts"]=int(p1);s.diagnostics["axis2ControllerCounts"]=int(p2);s.diagnostics["axis1HomeZeroCounts"]=int(sessionHomeCounts1_);s.diagnostics["axis2HomeZeroCounts"]=int(sessionHomeCounts2_);s.diagnostics["startupHomeCaptured"]=sessionHomeValid_;s.diagnostics["nativeCoordinateModelVersion"]=geometry_.config().nativeCoordinateModelVersion;s.diagnostics["motorControllerTransport"]="udp-11880-wire-identical-to-native-eqdrive";s.diagnostics["countsPerRev1"]=int(countsPerRev1_);s.diagnostics["countsPerRev2"]=int(countsPerRev2_);s.diagnostics["timerFreq"]=int(timerFreq_);s.diagnostics["lastGotoAxis1DeltaDeg"]=lastGotoDelta1Deg_;s.diagnostics["lastGotoAxis2DeltaDeg"]=lastGotoDelta2Deg_;s.diagnostics["lastGotoAxis1Counts"]=int(lastGotoCounts1_);s.diagnostics["lastGotoAxis2Counts"]=int(lastGotoCounts2_);s.diagnostics["lastGotoAxis1Forward"]=lastGotoForward1_;s.diagnostics["lastGotoAxis2Forward"]=lastGotoForward2_;s.diagnostics["firmwareAxis1"]=firmware1_;s.diagnostics["firmwareAxis2"]=firmware2_;if(!homeAlignmentNote_.isEmpty())s.diagnostics["homeAlignmentNote"]=homeAlignmentNote_;EquatorialCoord sky;if(geometry_.skyFromAxes(axes,sky,QDateTime::currentDateTimeUtc(),nullptr)){s.coordinate=sky;s.coordinateValid=true;}else{s.coordinate={0,0,EquatorialFrame::J2000};s.coordinateValid=false;}s.pierSide=geometry_.pierSide();s.diagnostics["pierSide"]=s.pierSide;return true;}
+bool SynScanNetworkMount::status(MountStatus&s,QString*error){std::lock_guard<std::recursive_mutex> guard(ioMutex_);qint32 p1=0,p2=0;bool r1=false,r2=false,g1=false,g2=false,i1=false,i2=false;if(!readAxis(1,p1,r1,g1,i1,error,250)||!readAxis(2,p2,r2,g2,i2,error,250))return false;const auto axes=axesFromEncoder(p1,p2);s.connection=state_;s.axes=axes;s.geometryType=mountGeometryTypeName(geometry_.config().type);s.slewing=(r1&&g1)||(r2&&g2);s.tracking=trackingRequested_||(r1&&!g1);s.parked=parked_;s.diagnostics["alignmentSource"]=alignmentSource_.isEmpty()?(geometry_.synced()?"restored":"unsynced"):alignmentSource_;s.diagnostics["axis1ControllerCounts"]=int(p1);s.diagnostics["axis2ControllerCounts"]=int(p2);s.diagnostics["axis1HomeZeroCounts"]=int(sessionHomeCounts1_);s.diagnostics["axis2HomeZeroCounts"]=int(sessionHomeCounts2_);s.diagnostics["startupHomeCaptured"]=sessionHomeValid_;s.diagnostics["nativeCoordinateModelVersion"]=geometry_.config().nativeCoordinateModelVersion;s.diagnostics["motorControllerTransport"]="udp-11880-wire-identical-to-native-eqdrive";s.diagnostics["transportSerialized"]=true;s.diagnostics["emergencyStopOutOfBand"]=true;s.diagnostics["countsPerRev1"]=int(countsPerRev1_);s.diagnostics["countsPerRev2"]=int(countsPerRev2_);s.diagnostics["timerFreq"]=int(timerFreq_);s.diagnostics["lastGotoAxis1DeltaDeg"]=lastGotoDelta1Deg_;s.diagnostics["lastGotoAxis2DeltaDeg"]=lastGotoDelta2Deg_;s.diagnostics["lastGotoAxis1Counts"]=int(lastGotoCounts1_);s.diagnostics["lastGotoAxis2Counts"]=int(lastGotoCounts2_);s.diagnostics["lastGotoAxis1Forward"]=lastGotoForward1_;s.diagnostics["lastGotoAxis2Forward"]=lastGotoForward2_;s.diagnostics["firmwareAxis1"]=firmware1_;s.diagnostics["firmwareAxis2"]=firmware2_;if(!homeAlignmentNote_.isEmpty())s.diagnostics["homeAlignmentNote"]=homeAlignmentNote_;EquatorialCoord sky;if(geometry_.skyFromAxes(axes,sky,QDateTime::currentDateTimeUtc(),nullptr)){s.coordinate=sky;s.coordinateValid=true;}else{s.coordinate={0,0,EquatorialFrame::J2000};s.coordinateValid=false;}s.pierSide=geometry_.pierSide();s.diagnostics["pierSide"]=s.pierSide;return true;}
 
-bool SynScanNetworkMount::stopAxis(int axis,QString*error){return axisCommand('K',axis,{},error);}
+bool SynScanNetworkMount::stopAxis(int axis,QString*error){return axisCommand('K',axis,{},error,500);}
 bool SynScanNetworkMount::instantStopAxis(int axis,QString*error){
+    // Safety first: transmit STOP out-of-band before attempting the ordinary
+    // request/ACK path.  Even if the persistent UDP transaction is wedged, the
+    // motor controller has already received several stop datagrams.
+    QString burstError;const bool burstSent=sendEmergencyStopAxisBurst(axis,5,&burstError);
     QString last;
-    for(int attempt=0;attempt<3;++attempt){QByteArray r;QString e;if(exchange(ba(oal::skywatcher_mc::instantStop(axis)),r,550,&e)){if(error)error->clear();return true;}last=e;QThread::msleep(35);}
-    if(error)*error=last.isEmpty()?QString("Axis %1 instant-stop command was not acknowledged").arg(axis):last;return false;
+    for(int attempt=0;attempt<2;++attempt){QByteArray r;QString e;if(exchange(ba(oal::skywatcher_mc::instantStop(axis)),r,260,&e)){if(error)error->clear();return true;}last=e;QThread::msleep(20);}
+    if(error)*error=!last.isEmpty()?last:(burstSent?QString("Axis %1 emergency STOP transmitted but acknowledgement unavailable").arg(axis):burstError);return burstSent;
 }
 bool SynScanNetworkMount::waitStopped(int axis,int timeoutMs,QString*error){
     QElapsedTimer t;t.start();QString last;
-    while(t.elapsed()<timeoutMs){qint32 p=0;bool running=false,g=false,i=false;QString e;if(readAxis(axis,p,running,g,i,&e)){if(!running){if(error)error->clear();return true;}}else last=e;QThread::msleep(45);}
+    while(t.elapsed()<timeoutMs){qint32 p=0;bool running=false,g=false,i=false;QString e;if(readAxis(axis,p,running,g,i,&e,180)){if(!running){if(error)error->clear();return true;}}else last=e;QThread::msleep(30);}
     if(error)*error=last.isEmpty()?QString("Axis %1 did not stop in time").arg(axis):QString("Axis %1 stop could not be confirmed: %2").arg(axis).arg(last);return false;
 }
 bool SynScanNetworkMount::confirmedStopAxis(int axis,int timeoutMs,QString*error){
     QString last;
-    for(int attempt=0;attempt<3;++attempt){QString e;if(!instantStopAxis(axis,&e)){last=e;continue;}if(waitStopped(axis,timeoutMs,&e)){if(axis==1){manualDirection1_=0;manualRate1_=0;}else{manualDirection2_=0;manualRate2_=0;}if(error)error->clear();return true;}last=e;}
-    if(error)*error=last.isEmpty()?QString("Axis %1 failed to stop after retries").arg(axis):last;return false;
+    for(int attempt=0;attempt<2;++attempt){QString e;instantStopAxis(axis,&e);if(waitStopped(axis,timeoutMs,&e)){if(axis==1){manualDirection1_=0;manualRate1_=0;}else{manualDirection2_=0;manualRate2_=0;}if(error)error->clear();return true;}last=e;sendEmergencyStopAxisBurst(axis,3,nullptr);}
+    if(error)*error=last.isEmpty()?QString("Axis %1 emergency STOP was sent but stop state could not be confirmed").arg(axis):last;return false;
 }
 
 bool SynScanNetworkMount::gotoAxisDelta(int axis,double deltaDeg,QString*error){
@@ -161,7 +222,7 @@ bool SynScanNetworkMount::gotoAxisDelta(int axis,double deltaDeg,QString*error){
 bool SynScanNetworkMount::setManualRate(int axis,int direction,int rateLevel,QString*error){
     direction=std::clamp(direction,-1,1);rateLevel=std::clamp(rateLevel,0,9);
     int &remembered=axis==1?manualDirection1_:manualDirection2_;int &rememberedRate=axis==1?manualRate1_:manualRate2_;
-    if(direction==0||rateLevel==0)return confirmedStopAxis(axis,650,error);
+    if(direction==0||rateLevel==0){sendEmergencyStopAxisBurst(axis,6,nullptr);return confirmedStopAxis(axis,420,error);}
     if(remembered==direction&&rememberedRate==rateLevel)return true;
     const double cpr=axis==1?double(countsPerRev1_):double(countsPerRev2_);
     if(cpr<=0||timerFreq_==0){if(error)*error="Direct Wi-Fi mount did not report timer/axis scale required for manual slew";return false;}
@@ -173,33 +234,55 @@ bool SynScanNetworkMount::setManualRate(int axis,int direction,int rateLevel,QSt
     // program continuous mode/period, start, then verify the post-condition.
     // Verification is essential over UDP because a late ACK can otherwise be
     // mistaken for the reply to a lost motion/stop packet.
-    instantStopAxis(axis,nullptr);
-    const auto sendReliable=[&](const std::string&cmd,QString &last){for(int attempt=0;attempt<2;++attempt){QByteArray r;QString e;if(exchange(ba(cmd),r,650,&e))return true;last=e;QThread::msleep(30);}return false;};
+    sendEmergencyStopAxisBurst(axis,3,nullptr);
+    const auto sendReliable=[&](const std::string&cmd,QString &last){for(int attempt=0;attempt<2;++attempt){QByteArray r;QString e;if(exchange(ba(cmd),r,220,&e))return true;last=e;QThread::msleep(20);}return false;};
     QString last;
     const auto mode=oal::skywatcher_mc::setMotionMode(axis,false,rateLevel>=7,direction>0);
-    for(int sequence=0;sequence<2;++sequence){
+    for(int sequence=0;sequence<1;++sequence){
         if(!sendReliable(mode,last)||!sendReliable(oal::skywatcher_mc::setStepPeriod(axis,period),last)||!sendReliable(oal::skywatcher_mc::startMotion(axis),last))continue;
         QElapsedTimer verify;verify.start();
-        while(verify.elapsed()<700){qint32 p=0;bool running=false,gotoMode=false,init=false;QString e;if(readAxis(axis,p,running,gotoMode,init,&e)&&running&&!gotoMode){remembered=direction;rememberedRate=rateLevel;if(error)error->clear();return true;}last=e;QThread::msleep(45);}
+        while(verify.elapsed()<360){qint32 p=0;bool running=false,gotoMode=false,init=false;QString e;if(readAxis(axis,p,running,gotoMode,init,&e,120)&&running&&!gotoMode){remembered=direction;rememberedRate=rateLevel;if(error)error->clear();return true;}last=e;QThread::msleep(45);}
         instantStopAxis(axis,nullptr);
     }
-    confirmedStopAxis(axis,450,nullptr);if(error)*error=last.isEmpty()?QString("Axis %1 manual slew command was acknowledged but motion did not start").arg(axis):last;return false;
+    sendEmergencyStopAxisBurst(axis,5,nullptr);confirmedStopAxis(axis,320,nullptr);if(error)*error=last.isEmpty()?QString("Axis %1 manual slew command was acknowledged but motion did not start").arg(axis):last;return false;
 }
-bool SynScanNetworkMount::slewTo(const EquatorialCoord&t,QString*error){if(parked_){if(error)*error="Direct Wi-Fi mount is parked in OpenAstroLink; unpark it first";return false;}qint32 p1=0,p2=0;bool r=false,g=false,i=false;if(!readAxis(1,p1,r,g,i,error)||!readAxis(2,p2,r,g,i,error))return false;const auto current=axesFromEncoder(p1,p2);MechanicalAxes target;if(!geometry_.axesForSky(t,current,target,QDateTime::currentDateTimeUtc(),error))return false;const double d1=wrap180(target.axis1Deg-current.axis1Deg),d2=wrap180(target.axis2Deg-current.axis2Deg);trackingRequested_=false;if(!gotoAxisDelta(1,d1,error)){abortMotion(nullptr);return false;}if(!gotoAxisDelta(2,d2,error)){abortMotion(nullptr);return false;}return true;}
-bool SynScanNetworkMount::abortMotion(QString*error){QString e1,e2;const bool a=confirmedStopAxis(1,700,&e1),b=confirmedStopAxis(2,700,&e2);trackingRequested_=false;manualDirection1_=manualDirection2_=0;manualRate1_=manualRate2_=0;if(!a||!b){if(error)*error=!e1.isEmpty()?e1:e2;return false;}return true;}
-bool SynScanNetworkMount::syncTo(const EquatorialCoord&t,QString*error){qint32 p1=0,p2=0;bool r=false,g=false,i=false;if(!readAxis(1,p1,r,g,i,error)||!readAxis(2,p2,r,g,i,error))return false;const auto axes=axesFromEncoder(p1,p2);const auto utc=QDateTime::currentDateTimeUtc();const auto jnow=convertEquatorialFrame(t,EquatorialFrame::JNow,utc);if(geometry_.config().nativeCoordinateModelVersion>=4&&geometry_.config().type==MountGeometryType::GermanEquatorial&&std::abs(jnow.decDeg)>80.0){const double h1=geometry_.config().customHome?geometry_.config().homeAxis1Deg:0.0,h2=geometry_.config().customHome?geometry_.config().homeAxis2Deg:0.0;const double tol=std::clamp(geometry_.config().homeToleranceDeg,0.1,15.0);if(std::abs(wrap180(axes.axis1Deg-h1))<=tol&&std::abs(wrap180(axes.axis2Deg-h2))<=tol){const bool ok=geometry_.syncHome(axes,utc,error);if(ok)alignmentSource_="synscan-wifi-polar-home-sync";return ok;}}const bool ok=geometry_.sync(t,axes,utc,error);if(ok)alignmentSource_="synscan-wifi-manual-sync";return ok;}
-bool SynScanNetworkMount::setTracking(bool enabled,TrackingRate rate,QString*error){if(!enabled){trackingRequested_=false;return stopAxis(1,error);}if(countsPerRev1_==0||timerFreq_==0){if(error)*error="Direct Wi-Fi mount did not report the timer/axis scale required for tracking";return false;}if(!stopAxis(1,nullptr)||!waitStopped(1,2500,error))return false;const double cpr=countsPerRev1_;const double trackingDegPerHour=rate==TrackingRate::Lunar?14.492052:rate==TrackingRate::Solar?15.0:kSiderealDegPerHour;const quint32 period=quint32(std::clamp(std::round(double(timerFreq_)*360.0/(cpr*trackingDegPerHour/3600.0)),6.0,double(0xFFFFFF)));QByteArray r;auto send=[&](const std::string&cmd){return exchange(ba(cmd),r,1800,error);}; // low-speed continuous slew mode: payload 10/11
+bool SynScanNetworkMount::slewTo(const EquatorialCoord&t,QString*error){std::lock_guard<std::recursive_mutex> guard(ioMutex_);if(parked_){if(error)*error="Direct Wi-Fi mount is parked in OpenAstroLink; unpark it first";return false;}qint32 p1=0,p2=0;bool r=false,g=false,i=false;if(!readAxis(1,p1,r,g,i,error)||!readAxis(2,p2,r,g,i,error))return false;const auto current=axesFromEncoder(p1,p2);MechanicalAxes target;if(!geometry_.axesForSky(t,current,target,QDateTime::currentDateTimeUtc(),error))return false;const double d1=wrap180(target.axis1Deg-current.axis1Deg),d2=wrap180(target.axis2Deg-current.axis2Deg);trackingRequested_=false;if(!gotoAxisDelta(1,d1,error)){abortMotion(nullptr);return false;}if(!gotoAxisDelta(2,d2,error)){abortMotion(nullptr);return false;}return true;}
+bool SynScanNetworkMount::abortMotion(QString*error){
+    // Never wait for axis-1 acknowledgement before telling axis 2 to stop.
+    // The out-of-band burst reaches both motors first, even while the normal
+    // command socket is desynchronised or status polling is timing out.
+    QString burstError;const bool burst=sendEmergencyStopBurst(7,&burstError);
+    std::lock_guard<std::recursive_mutex> guard(ioMutex_);
+    manualDirection1_=manualDirection2_=0;manualRate1_=manualRate2_=0;trackingRequested_=false;transportDesynced_=true;
+    QString e1,e2;const bool a=waitStopped(1,520,&e1),b=waitStopped(2,520,&e2);
+    if(!a)sendEmergencyStopAxisBurst(1,4,nullptr);if(!b)sendEmergencyStopAxisBurst(2,4,nullptr);
+    if(!a||!b){if(error)*error=QString("Emergency STOP sent to both axes but confirmation failed: axis1=%1; axis2=%2").arg(e1.isEmpty()?QStringLiteral("unconfirmed"):e1).arg(e2.isEmpty()?QStringLiteral("unconfirmed"):e2);return false;}
+    if(!burst&&error)*error=burstError;else if(error)error->clear();return true;
+}
+bool SynScanNetworkMount::syncTo(const EquatorialCoord&t,QString*error){std::lock_guard<std::recursive_mutex> guard(ioMutex_);qint32 p1=0,p2=0;bool r=false,g=false,i=false;if(!readAxis(1,p1,r,g,i,error)||!readAxis(2,p2,r,g,i,error))return false;const auto axes=axesFromEncoder(p1,p2);const auto utc=QDateTime::currentDateTimeUtc();const auto jnow=convertEquatorialFrame(t,EquatorialFrame::JNow,utc);if(geometry_.config().nativeCoordinateModelVersion>=4&&geometry_.config().type==MountGeometryType::GermanEquatorial&&std::abs(jnow.decDeg)>80.0){const double h1=geometry_.config().customHome?geometry_.config().homeAxis1Deg:0.0,h2=geometry_.config().customHome?geometry_.config().homeAxis2Deg:0.0;const double tol=std::clamp(geometry_.config().homeToleranceDeg,0.1,15.0);if(std::abs(wrap180(axes.axis1Deg-h1))<=tol&&std::abs(wrap180(axes.axis2Deg-h2))<=tol){const bool ok=geometry_.syncHome(axes,utc,error);if(ok)alignmentSource_="synscan-wifi-polar-home-sync";return ok;}}const bool ok=geometry_.sync(t,axes,utc,error);if(ok)alignmentSource_="synscan-wifi-manual-sync";return ok;}
+bool SynScanNetworkMount::setTracking(bool enabled,TrackingRate rate,QString*error){std::lock_guard<std::recursive_mutex> guard(ioMutex_);if(!enabled){trackingRequested_=false;return stopAxis(1,error);}if(countsPerRev1_==0||timerFreq_==0){if(error)*error="Direct Wi-Fi mount did not report the timer/axis scale required for tracking";return false;}if(!stopAxis(1,nullptr)||!waitStopped(1,2500,error))return false;const double cpr=countsPerRev1_;const double trackingDegPerHour=rate==TrackingRate::Lunar?14.492052:rate==TrackingRate::Solar?15.0:kSiderealDegPerHour;const quint32 period=quint32(std::clamp(std::round(double(timerFreq_)*360.0/(cpr*trackingDegPerHour/3600.0)),6.0,double(0xFFFFFF)));QByteArray r;auto send=[&](const std::string&cmd){return exchange(ba(cmd),r,1800,error);}; // low-speed continuous slew mode: payload 10/11
     const int axisDirection=geometry_.trackingAxis1Direction();if(axisDirection==0){if(error)*error="This geometry requires two-axis tracking; direct rate-vector tracking is not implemented yet";return false;}const std::string mode=oal::skywatcher_mc::setMotionMode(1,false,false,axisDirection>0);if(!send(mode)||!send(oal::skywatcher_mc::setStepPeriod(1,period))||!send(oal::skywatcher_mc::startMotion(1)))return false;trackingRequested_=true;return true;}
 bool SynScanNetworkMount::park(bool enabled,QString*error){
+    std::lock_guard<std::recursive_mutex> guard(ioMutex_);
     if(!enabled){parked_=false;return true;}
     qint32 p1=0,p2=0;bool r=false,g=false,i=false;if(!readAxis(1,p1,r,g,i,error)||!readAxis(2,p2,r,g,i,error))return false;const auto current=axesFromEncoder(p1,p2);const auto target=geometry_.parkAxes();const double d1=wrap180(target.axis1Deg-current.axis1Deg),d2=wrap180(target.axis2Deg-current.axis2Deg);trackingRequested_=false;if(!gotoAxisDelta(1,d1,error)){abortMotion(nullptr);return false;}if(!gotoAxisDelta(2,d2,error)){abortMotion(nullptr);return false;}parked_=true;return true;
 }
 bool SynScanNetworkMount::pulseGuide(GuideDirection,int,QString*error){if(error)*error="Direct SynScan/EQDrive Wi-Fi pulse guide is not enabled until native tracking direction is HIL-qualified";return false;}
 bool SynScanNetworkMount::manualSlew(int a1,int a2,int rate,QString*error){
-    trackingRequested_=false;a1=std::clamp(a1,-1,1);a2=std::clamp(a2,-1,1);rate=std::clamp(rate,0,9);
-    if(a1==0&&a2==0){QString e1,e2;const bool s1=confirmedStopAxis(1,650,&e1),s2=confirmedStopAxis(2,650,&e2);manualDirection1_=manualDirection2_=0;manualRate1_=manualRate2_=0;if(!s1||!s2){if(error)*error=!e1.isEmpty()?e1:e2;return false;}return true;}
-    QString e;
-    const int desiredRate1=a1==0?0:rate,desiredRate2=a2==0?0:rate;
+    a1=std::clamp(a1,-1,1);a2=std::clamp(a2,-1,1);rate=std::clamp(rate,0,9);
+    if(a1==0&&a2==0){
+        // Button release is a safety command. Blast both STOP packets before
+        // acquiring the ordinary transaction lock or waiting for any reply.
+        QString burstError;const bool burst=sendEmergencyStopBurst(7,&burstError);
+        std::lock_guard<std::recursive_mutex> guard(ioMutex_);
+        trackingRequested_=false;manualDirection1_=manualDirection2_=0;manualRate1_=manualRate2_=0;transportDesynced_=true;
+        QString e1,e2;const bool s1=waitStopped(1,480,&e1),s2=waitStopped(2,480,&e2);
+        if(!s1)sendEmergencyStopAxisBurst(1,4,nullptr);if(!s2)sendEmergencyStopAxisBurst(2,4,nullptr);
+        if(!s1||!s2){if(error)*error=QString("Emergency manual STOP sent to both axes but confirmation failed: axis1=%1; axis2=%2").arg(e1.isEmpty()?QStringLiteral("unconfirmed"):e1).arg(e2.isEmpty()?QStringLiteral("unconfirmed"):e2);return false;}
+        if(!burst&&error)*error=burstError;else if(error)error->clear();return true;
+    }
+    std::lock_guard<std::recursive_mutex> guard(ioMutex_);trackingRequested_=false;
+    QString e;const int desiredRate1=a1==0?0:rate,desiredRate2=a2==0?0:rate;
     if(a1!=manualDirection1_||desiredRate1!=manualRate1_){if(!setManualRate(1,a1,desiredRate1,&e)){abortMotion(nullptr);if(error)*error=e;return false;}}
     if(a2!=manualDirection2_||desiredRate2!=manualRate2_){if(!setManualRate(2,a2,desiredRate2,&e)){abortMotion(nullptr);if(error)*error=e;return false;}}
     return true;

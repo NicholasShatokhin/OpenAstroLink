@@ -1,3 +1,7 @@
+> **2026-09-22 night-workflow HIL regression + source hardening (post-buildfix4, rebuild pending):** physical QHY5III462C basic capture/FITS/native Live View are HIL-positive, while three release-critical defects were reproduced. Star/Scene/Bahtinov AF reached near-focus but could stop short; star telemetry repeatedly hit the detector cap `stars=100` on a sparse high-gain field. The star detector is now local-background/MAD/SNR/HFR based, stellar AF uses median HFR, generic AF adds final micro-refinement/verification, and Scene AF final selection is less over-conservative. Direct SynScan/EQDrive Wi-Fi manual motion had a **safety FAIL** under UDP degradation: STOP could not be confirmed and one axis continued until a mount reboot. The source now serializes UDP transactions, drains stale replies, bounds manual/status latency and sends repeated out-of-band instant STOP datagrams to **both axes before any ACK/status wait**; synchronous full-state polling was removed from the press/release hot path. Plate solve correctly found only 0–3 usable matches in the sparse field, but adaptive exposure had been metering the robust-stretched solver image and wrongly reduced a dark exposure `1.5 -> 0.975 -> 0.63375 s`; feedback now uses raw-linear statistics and tracks processed-frame stars separately. Previous baseline static qualification was **94/94 PASS**; targeted guards for these changes plus direct-MC v9/parity, QHY Live and high-rate/Dual-Live pass. Fresh Windows compile and post-fix physical HIL are still required. **Geometry v9, `Axis1Sign=+1`, `Axis2Sign=-1`, Home/Park and serial/Wi-Fi polarity parity are unchanged.**
+
+> **Finder delta 2026-09-21:** OpenCV/UVC Main Live View is physically confirmed. The post-fix finder check is now closed: Windows HIL places the brightest-region marker on the known dominant lamp at `x≈232,y≈24`. Scene-AF repeatability HIL can proceed using this corrected target acquisition.
+
 > **2026-09-21:** v0.2.10.61-buildfix4 fresh Windows build and baseline Adaptive Desktop runtime/UI HIL are closed. Immediate P0 is no longer build plumbing: physical-device/WebRTC/QHY qualification, Wi-Fi manual-control robustness, Scene AF/auto-exposure, and end-to-end Scheduler/Astrometry/Planetary/Mosaic/Polar HIL. The multi-resolution/DPI desktop matrix remains UI hardening but does not reopen the old compile blocker.
 
 # OpenAstroLink roadmap — immediate execution after v0.2.10.61
@@ -34,7 +38,7 @@ The immediate program is now **runtime/HIL qualification**, not another broad ar
 ## v0.2.10.61-buildfix4 execution order
 
 
-Qualification helper: `scripts/qualify_windows_beta.ps1` captures gates 1–4 as JSON/CSV/SER evidence; use `-Mode Registry`, `-Mode QhyHighRate`, and `-Mode PreviewMatrix`. It does not replace the physical HIL requirement.
+Qualification helpers expose the same gates through PowerShell (`scripts/qualify_windows_beta.ps1`), Windows CMD (`scripts/qualify_windows_beta.cmd`) and Linux shell (`scripts/qualify_linux_beta.sh` / `scripts/qualify_beta.py`). They capture gates 1–4 as JSON/CSV/SER evidence and do not replace the physical HIL requirement.
 
 1. Runtime-regression the native plugin registry: `oal.canon` and `oal.zwo.eaf` must load with no Win32 error 193.
 2. QHY high-rate HIL at short exposure: `Capture FPS=MAX`, `Preview=60`; record capture/record/preview FPS and drops.
@@ -159,3 +163,8 @@ Before the high-rate/QHY WebRTC throughput sequence, clear the two native vendor
 
 - **v0.2.10.59 / Beta:** Qt Widgets Normal + Night Vision + Strict Night Mode; optional monochrome/raw black→red display palette; complete Windows/UI HIL.
 - **OAL 1.0:** keep the Widgets expert desktop client and add a separate mobile/touch Qt Quick/QML frontend using the same OAL HTTP/events/WebRTC interfaces. Do not move hardware ownership into QML.
+
+### OpenCV/UVC compatibility hardening
+
+- Source hardening: readable-frame connect validation, Windows MSMF -> DirectShow -> auto fallback, idempotent reconnect/replacement diagnostics, and Main/Guide same-index guard — implemented; **93/93 static PASS**.
+- Remaining gate: fresh Windows build and integrated-webcam HIL (connect, Live View, restart persistence, true-colour path).

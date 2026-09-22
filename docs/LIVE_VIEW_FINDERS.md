@@ -1,3 +1,7 @@
+> **2026-09-22 night HIL:** Star/Scene/Bahtinov autofocus reached near-focus but could stop short. Sparse high-gain star frames repeatedly saturated the historical `maxStars=100` cap. Current source replaces the global-noise-sensitive star detector with local-background/MAD/SNR/HFR gating, scores stellar focus by median HFR, treats the coarse sweep only as a bracket, adds final micro-refinement/verification, and relaxes only the *final* Scene-AF repeatability margin. Post-fix Windows/real-sky repeatability HIL is pending.
+
+> **Windows HIL update — 2026-09-21:** integrated OpenCV/UVC Main Live View and post-fix `Highlight brightest region` are both HIL-positive. On the supplied scene the marker lands on the dominant lamp at approximately `x=232,y=24`; the historical `(4,4)` regression is closed. Static matrix remains **94/94 PASS**.
+
 # Live View, Scene Autofocus, and Finder Alignment
 
 > Current synchronized snapshot: **v0.2.10.61-buildfix4 (2026-09-21)**. Fresh Windows x64 build and baseline Adaptive Desktop UI HIL are positive; physical-device/restricted-sky workflow HIL remains pending where noted. See `STATUS.md`, `CURRENT_CHECKLIST.md` and `RELEASE_0.2.10.61.md`.

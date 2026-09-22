@@ -1,3 +1,7 @@
+> **Finder HIL 2026-09-21:** Windows OpenCV/UVC Main Live View і виправлений marker найяскравішої області HIL-positive (`x≈232,y≈24` на домінуючій лампі).
+
+> **2026-09-21 finder/UVC update:** integrated Windows OpenCV/UVC Main Live View HIL-positive. Deterministic source bug brightest-region `(4,4)` виправлено і закрито guard; current source/static matrix — **94/94 PASS**, post-fix Windows visual HIL тепер **PASS** (`x≈232,y≈24` на домінуючій лампі).
+
 > **v0.2.10.61-buildfix4 Windows/UI qualification update (2026-09-21):** поточний repository тепер проходить fresh Windows x64 build з Qt 6.10 і Visual Studio 2026/MSVC 19.51 після Qt-discovery, header-contract, ZWO EAF import-ABI та Scheduler link fixes. Перебудований OpenAstroSuite запускається; надані скриншоти класу 1920×1080 підтверджують Adaptive Desktop shell для Devices, Live/Finder, Capture/Solve, Mount & Guide, Focus, Alignment, Scheduler, Operations, OAL Server і Profile. Довгі Context-панелі прокручуються всередині панелі, а головне вікно вміщується на поточному дисплеї. Отже v0.2.10.61-buildfix4 тепер **fresh-Windows-build-qualified і current-display UI-HIL-positive**. Ширша матриця resolution/DPI/persistence та physical-device workflow HIL ще pending. Static regression лишається **91/91 PASS**.
 
 # Site snapshot — v0.2.10.59

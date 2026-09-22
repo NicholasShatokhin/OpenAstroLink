@@ -406,6 +406,8 @@ set(OAS_CORE_SOURCES
     src/algorithms/planet_detector.cpp
     src/algorithms/planet_detector.h
     src/algorithms/autofocus_engine.cpp
+    src/algorithms/bright_region_detector.cpp
+    src/algorithms/bright_region_detector.h
     src/algorithms/guiding_engine.cpp
     src/algorithms/polar_alignment.cpp
     src/algorithms/assisted_polar_alignment.cpp
@@ -1264,4 +1266,10 @@ if(OAS_BUILD_TESTS)
     add_executable(oal-mount-geometry-smoke tests/mount_geometry_smoke.cpp)
     target_link_libraries(oal-mount-geometry-smoke PRIVATE oas_core)
     add_test(NAME oal-mount-geometry-smoke COMMAND oal-mount-geometry-smoke)
+    add_executable(oal-bright-region-smoke tests/bright_region_smoke.cpp)
+    target_link_libraries(oal-bright-region-smoke PRIVATE oas_core)
+    add_test(NAME oal-bright-region-smoke COMMAND oal-bright-region-smoke)
+    add_executable(oal-star-detector-noise-smoke tests/star_detector_noise_smoke.cpp)
+    target_link_libraries(oal-star-detector-noise-smoke PRIVATE oas_core)
+    add_test(NAME oal-star-detector-noise-smoke COMMAND oal-star-detector-noise-smoke)
 endif()

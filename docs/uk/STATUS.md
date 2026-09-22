@@ -1,3 +1,9 @@
+> **2026-09-21:** integrated OpenCV/UVC Main Live View тепер HIL-positive. Regression brightest-region `(4,4)` виправлено в source окремим detector/test; **94/94 static PASS**, а post-fix Windows visual HIL тепер **PASS** (`x≈232,y≈24` на домінуючій лампі).
+
+> **OpenCV/UVC role hardening (2026-09-21, source-only):** real-frame validation, Windows MSMF/DirectShow fallback, idempotent reconnect, explicit replacement diagnostics і захист одного UVC index від одночасного Main+Guide реалізовано. Static matrix на тому source checkpoint була **93/93 PASS**; наступний evidence підтвердив basic Windows integrated-webcam Main Live View, а reconnect/hotplug ще потребують HIL; post-fix finder marker тепер HIL-positive.
+
+> **Post-buildfix4 shell-parity tooling (2026-09-21):** Beta qualification доступний через PowerShell, Windows CMD і native Linux shell (`qualify_windows_beta.ps1`, `.cmd`, `qualify_linux_beta.sh` / `qualify_beta.py`). Поточна source/static matrix — **93/93 PASS**; physical HIL цього delta ще pending.
+
 > **v0.2.10.61-buildfix4 Windows/UI qualification update (2026-09-21):** fresh Windows x64 build PASS на Qt 6.10 + Visual Studio 2026/MSVC 19.51. OpenAstroSuite запускається; Adaptive Desktop на наданому viewport класу 1920×1080 має позитивний UI HIL, довгі Context pages прокручуються всередині панелі. Static regression **91/91 PASS**. Ширша resolution/DPI/persistence matrix і physical-device workflow HIL ще pending.
 
 # Оновлення стану — OpenAstroLink / OpenAstroSuite v0.2.10.58

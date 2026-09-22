@@ -3,10 +3,13 @@
 
 namespace oas {
 struct StarDetectorOptions {
-    double thresholdSigma{3.5};
+    double thresholdSigma{4.0};
     int minAreaPx{2};
     int maxAreaPx{300};
     int maxStars{100};
+    double minPeakSnr{5.0};
+    double minFluxSnr{7.0};
+    double maxAspectRatio{4.5};
 };
 class StarDetector {
 public:

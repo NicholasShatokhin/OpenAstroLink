@@ -4,6 +4,7 @@
 #include <QHostAddress>
 #include <QUdpSocket>
 #include <utility>
+#include <mutex>
 
 namespace oas {
 
@@ -30,13 +31,16 @@ public:
     bool park(bool enabled,QString *error=nullptr) override;
     bool pulseGuide(GuideDirection direction,int durationMs,QString *error=nullptr) override;
     bool manualSlew(int axis1Direction,int axis2Direction,int rateLevel,QString *error=nullptr) override;
-    void configureGeometry(const MountGeometryConfig &c,const ObserverLocation &o) override { geometry_.configure(c,o); parked_=false; if(!geometry_.synced()&&state_==ConnectionState::Connected)tryAutoHomeSync(nullptr); }
+    void configureGeometry(const MountGeometryConfig &c,const ObserverLocation &o) override;
 private:
     bool resolveEndpoint(QHostAddress &host,quint16 &port,QString *error);
-    bool exchange(const QByteArray &command,QByteArray &reply,int timeoutMs=1800,QString *error=nullptr);
-    bool axisQuery(char opcode,int axis,QByteArray &payload,QString *error=nullptr);
-    bool axisCommand(char opcode,int axis,const QByteArray &payload={},QString *error=nullptr);
-    bool readAxis(int axis,qint32 &position,bool &running,bool &gotoMode,bool &initialized,QString *error=nullptr);
+    bool exchange(const QByteArray &command,QByteArray &reply,int timeoutMs=650,QString *error=nullptr);
+    bool axisQuery(char opcode,int axis,QByteArray &payload,QString *error=nullptr,int timeoutMs=450);
+    bool axisCommand(char opcode,int axis,const QByteArray &payload={},QString *error=nullptr,int timeoutMs=600);
+    bool sendEmergencyStopAxisBurst(int axis,int rounds=6,QString *error=nullptr);
+    bool sendEmergencyStopBurst(int rounds=6,QString *error=nullptr);
+    void quietDrain(int quietMs=90);
+    bool readAxis(int axis,qint32 &position,bool &running,bool &gotoMode,bool &initialized,QString *error=nullptr,int timeoutMs=450);
     bool stopAxis(int axis,QString *error=nullptr);
     bool instantStopAxis(int axis,QString *error=nullptr);
     bool confirmedStopAxis(int axis,int timeoutMs=700,QString *error=nullptr);
@@ -69,5 +73,10 @@ private:
     QString alignmentSource_;
     QString homeAlignmentNote_;
     int manualDirection1_{0}, manualDirection2_{0}, manualRate1_{0}, manualRate2_{0};
+    // Motor Controller UDP replies do not carry transaction IDs.  Keep every
+    // multi-command transaction serialized so status polling cannot consume a
+    // delayed ACK belonging to motion/STOP, and allow nested helpers safely.
+    mutable std::recursive_mutex ioMutex_;
+    bool transportDesynced_{false};
 };
 }

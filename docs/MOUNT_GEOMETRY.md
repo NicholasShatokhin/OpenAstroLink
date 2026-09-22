@@ -1,3 +1,5 @@
+> **2026-09-22 direct-Wi-Fi transport safety note:** a degraded UDP session reproduced a manual-slew runaway in which STOP confirmation timed out and a mount reboot was required. The fix is transport-only: serialized UDP transactions, stale-reply draining, bounded manual/status timeouts, removal of synchronous state polling from the press/release hot path, and repeated out-of-band instant STOP bursts to both axes before confirmation. **Geometry v9, axis meaning, `Axis1Sign=+1`, `Axis2Sign=-1`, Home/Park and serial/Wi-Fi polarity parity are unchanged.** Post-fix 30–50 rapid press/release/direction-change HIL is mandatory.
+
 # Mount geometry and mechanical coordinates
 
 > Current synchronized snapshot: **v0.2.10.61-buildfix4 (2026-09-21)**. Fresh Windows x64 build and baseline Adaptive Desktop UI HIL are positive; physical-device/restricted-sky workflow HIL remains pending where noted. See `STATUS.md`, `CURRENT_CHECKLIST.md` and `RELEASE_0.2.10.61.md`.

@@ -13,7 +13,12 @@ namespace oas {
 // plate solver is worthwhile. These values are diagnostics, not hard ASTAP
 // requirements; the final adaptive attempt always invokes the solver.
 struct SolveFrameQuality {
+    // detectedStars describes the linear/raw capture and is used for exposure
+    // control. solverDetectedStars describes the processed frame actually sent
+    // to the solver; keeping the two separate prevents a display stretch from
+    // feeding back into exposure control.
     int detectedStars{0};
+    int solverDetectedStars{0};
     double background{0.0};
     double noiseSigma{0.0};
     double p99{0.0};

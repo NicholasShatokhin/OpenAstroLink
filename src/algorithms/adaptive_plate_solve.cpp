@@ -119,6 +119,32 @@ AdaptivePreparedFrame AdaptivePlateSolvePreprocessor::prepare(const std::vector<
         return out;
     }
 
+    // Exposure control must be based on the linear camera signal, not on the
+    // solver-facing robust stretch.  The previous code assessed the stretched
+    // frame, so a very dark raw sky could become an 80% synthetic background
+    // and incorrectly drive exposure *down*.  Aggregate robust raw metrics from
+    // the actual captured frames before any equalisation/stretching.
+    std::vector<double> bg, noise, p99, sat, hfr;
+    int rawStars = 0;
+    for (const auto &f : frames) {
+        const auto q = assess(f.image);
+        rawStars = std::max(rawStars, q.detectedStars);
+        bg.push_back(q.background); noise.push_back(q.noiseSigma); p99.push_back(q.p99); sat.push_back(q.saturationFraction);
+        if (q.medianHfrPx > 0.0) hfr.push_back(q.medianHfrPx);
+    }
+    auto med = [](std::vector<double> v) {
+        if (v.empty()) return 0.0;
+        const auto m = v.begin() + v.size() / 2;
+        std::nth_element(v.begin(), m, v.end());
+        return *m;
+    };
+    out.quality.detectedStars = rawStars;
+    out.quality.background = med(bg);
+    out.quality.noiseSigma = med(noise);
+    out.quality.p99 = med(p99);
+    out.quality.saturationFraction = sat.empty() ? 0.0 : *std::max_element(sat.begin(), sat.end());
+    out.quality.medianHfrPx = med(hfr);
+
     std::vector<cv::Mat> prepared;
     prepared.reserve(frames.size());
     for (const auto &f : frames) {
@@ -185,7 +211,9 @@ AdaptivePreparedFrame AdaptivePlateSolvePreprocessor::prepare(const std::vector<
     out.frame.capturedUtc = QDateTime::currentDateTimeUtc();
     out.frame.exposureSec = usedExposureSec;
     out.frame.source = "adaptive-plate-solve";
-    out.quality = assess(out.frame.image);
+    // Diagnostic count on the exact processed image supplied to the solver.
+    // Do not overwrite the raw-linear background/noise/saturation metrics above.
+    out.quality.solverDetectedStars = assess(out.frame.image).detectedStars;
     return out;
 }
 

@@ -1,3 +1,5 @@
+> **2026-09-22 direct-Wi-Fi transport safety note:** на деградованому UDP відтворено manual-slew runaway: STOP confirmation timeout, після чого знадобився reboot mount. Fix лише transport-level: serialized UDP transactions, stale-reply draining, bounded manual/status timeouts, прибирання synchronous state polling з press/release hot path і repeated out-of-band instant STOP bursts обом осям до confirmation. **Geometry v9, axis meaning, `Axis1Sign=+1`, `Axis2Sign=-1`, Home/Park і serial/Wi-Fi polarity parity не змінювались.** Post-fix HIL 30–50 rapid press/release/direction changes обов’язковий.
+
 # Геометрія монтування та механічні координати
 
 > Поточний synchronized snapshot: **v0.2.10.61-buildfix4 (2026-09-21)**. Fresh Windows x64 build і базовий Adaptive Desktop UI HIL позитивні; physical-device/restricted-sky workflow HIL лишається pending там, де це зазначено. Див. `STATUS.md`, `CURRENT_CHECKLIST.md` та `RELEASE_0.2.10.61.md`.

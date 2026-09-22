@@ -95,31 +95,53 @@ Implementation уже є, але current-revision HIL ще pending. Перший
 
 High-rate/WebRTC source path тепер fresh Windows build-qualified. Залишився physical HIL: QHY `Capture FPS=MAX`/Preview-60 throughput, SER 5–10 хв з zero record drops, Preview 15/30/60/MAX independence і simultaneous Main+Guide streams. Див. `CURRENT_CHECKLIST.md` та `VALIDATION.md`.
 
-## Відтворюваний Windows Beta qualification runner
+## Відтворювані Beta qualification runners — PowerShell, CMD і Linux shell
 
-У поточне source tree додано `scripts/qualify_windows_beta.ps1`, щоб перші Beta runtime gates фіксувалися як машинозчитувані докази, а не як ручні скриншоти/переписані числа.
+Поточне source tree надає перші Beta runtime gates через три operator entry points:
 
-Runner уміє:
+- `scripts/qualify_windows_beta.ps1` — native PowerShell runner зі strict Windows ABI preflight;
+- `scripts/qualify_windows_beta.cmd` — CMD entry point з тими самими Windows parameters;
+- `scripts/qualify_linux_beta.sh` — native Bash entry point на standard-library-only core `scripts/qualify_beta.py`.
 
-- запустити свіжозібраний node на окремих HTTP/WebSocket портах або під'єднатися до вже запущеного node;
-- виконати strict Windows runtime ABI scan і перевірити, що `oal.canon` та `oal.zwo.eaf` присутні в `/api/v1/drivers`, а в startup logs власного node немає Win32 error 193 / `ERROR_BAD_EXE_FORMAT`;
+Усі runners уміють:
+
+- запустити свіжозібраний node на окремих HTTP/WebSocket ports або під'єднатися до вже запущеного node;
+- перевірити required native drivers у `/api/v1/drivers`; на Windows це включає strict ABI scan та перевірку startup logs на Win32 error 193 / `ERROR_BAD_EXE_FORMAT`, а на Linux — ELF/dlopen/shared-library loader failures;
 - знайти й під'єднати native QHY camera, запустити camera-max acquisition з незалежно заданим Preview FPS і записати operation telemetry у CSV;
 - зупинити Live View через штатний cancellable operation API та звірити фінальний SER frame count з operation result і FireCapture-style sidecar;
 - прогнати матрицю Preview 15/30/60/MAX і позначити failure, якщо recording throughput падає нижче заданого відношення до найкращого run.
 
-Звичайна операторська зупинка тепер зберігає фінальну Live View telemetry у `cancelled` operation result: `frames`, `recordFrames`, `previewFrames`, виміряні capture/record/preview FPS, drop counters, transport і фінальні шляхи SER/metadata. Завдяки цьому можна точно автоматично перевірити `recordFrames == SER header == sidecar Frames`, не змінюючи raw acquisition чи порядок SER write.
+Звичайна операторська зупинка зберігає фінальну Live View telemetry у `cancelled` operation result: `frames`, `recordFrames`, `previewFrames`, виміряні capture/record/preview FPS, drop counters, transport і фінальні шляхи SER/metadata. Завдяки цьому можна точно автоматично перевірити `recordFrames == SER header == sidecar Frames`, не змінюючи raw acquisition чи порядок SER write.
 
-Типові Windows-команди після fresh build:
+### Windows PowerShell
 
 ```powershell
-# Лише loader/registry gate.
-.\scripts\qualify_windows_beta.ps1 -BuildDir build\windows-observatory-vs2022 -Mode Registry
-
-# 5 хв QHY camera-max / Preview=60 zero-drop.
-.\scripts\qualify_windows_beta.ps1 -BuildDir build\windows-observatory-vs2022 -Mode QhyHighRate -DurationSeconds 300 -ExposureSec 0.001
-
-# Коротка матриця незалежності throughput. PreviewFpsList=0 означає MAX.
-.\scripts\qualify_windows_beta.ps1 -BuildDir build\windows-observatory-vs2022 -Mode PreviewMatrix -MatrixDurationSeconds 30
+.\scripts\build_windows.ps1 -Preset my-windows-observatory
+.\scripts\qualify_windows_beta.ps1 -Mode Registry
+.\scripts\qualify_windows_beta.ps1 -Mode QhyHighRate -DurationSeconds 300 -ExposureSec 0.001
+.\scripts\qualify_windows_beta.ps1 -Mode PreviewMatrix -MatrixDurationSeconds 30 -ExposureSec 0.001
 ```
 
-Скрипт зберігає JSON/CSV, node logs, runtime diagnostics, SER і sidecars у timestamped `evidence/hil/beta_runtime_*`. Сам факт наявності harness **не** означає PASS: фізичний Windows/QHY run лишається HIL gate.
+### Windows CMD
+
+```bat
+scripts\build_windows.cmd -Preset my-windows-observatory
+scripts\qualify_windows_beta.cmd -Mode Registry
+scripts\qualify_windows_beta.cmd -Mode QhyHighRate -DurationSeconds 300 -ExposureSec 0.001
+scripts\qualify_windows_beta.cmd -Mode PreviewMatrix -MatrixDurationSeconds 30 -ExposureSec 0.001
+```
+
+CMD wrappers навмисно делегують уже кваліфікованій Windows PowerShell implementation, щоб build path і strict ABI behavior були ідентичними.
+
+### Linux shell
+
+```bash
+./scripts/build_linux.sh my-linux-observatory
+./scripts/qualify_linux_beta.sh --mode Registry
+./scripts/qualify_linux_beta.sh --mode QhyHighRate --duration-seconds 300 --exposure-sec 0.001
+./scripts/qualify_linux_beta.sh --mode PreviewMatrix --matrix-duration-seconds 30 --exposure-sec 0.001
+```
+
+Linux runner за замовчуванням використовує `build/linux-observatory`; його можна змінити через `--build-dir`. `--preview-fps-list 15,30,60,MAX` — shell-аналог PowerShell list. Для parity gate за замовчуванням перевіряються `oal.canon` + `oal.zwo.eaf`; якщо конкретний platform build навмисно не містить одного з них, required set можна задати повторюваними `--require-driver DRIVER_ID`.
+
+Кожен runner зберігає JSON/CSV, node logs, SER і sidecars у timestamped `evidence/hil/beta_runtime_*`. Сам факт наявності harness **не** означає PASS: потрібен physical camera/runtime HIL.

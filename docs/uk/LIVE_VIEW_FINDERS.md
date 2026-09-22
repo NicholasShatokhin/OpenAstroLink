@@ -1,3 +1,7 @@
+> **2026-09-22 night HIL:** Star/Scene/Bahtinov autofocus доходив до near-focus, але міг зупинитися раніше optimum. На sparse high-gain star frames telemetry постійно впиралася в історичний cap `maxStars=100`. Current source замінює global-noise-sensitive detector на local-background/MAD/SNR/HFR gating, оцінює stellar focus через median HFR, використовує coarse sweep лише як bracket, додає final micro-refinement/verification і послаблює лише *final* Scene-AF repeatability margin. Post-fix Windows/real-sky repeatability HIL pending.
+
+> **Windows HIL update — 2026-09-21:** integrated OpenCV/UVC Main Live View і post-fix `Highlight brightest region` тепер HIL-positive. На наданій сцені marker стоїть на домінуючій лампі приблизно в `x=232,y=24`; історичний regression `(4,4)` закрито. Static matrix лишається **94/94 PASS**.
+
 # Live View, Scene Autofocus та юстування шукача
 
 > Поточний synchronized snapshot: **v0.2.10.61-buildfix4 (2026-09-21)**. Fresh Windows x64 build і базовий Adaptive Desktop UI HIL позитивні; physical-device/restricted-sky workflow HIL лишається pending там, де це зазначено. Див. `STATUS.md`, `CURRENT_CHECKLIST.md` та `RELEASE_0.2.10.61.md`.
