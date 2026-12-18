@@ -1,2 +1,0 @@
-C:/workspace/astro/oal/.qtcreator/qtc-cmake-presets-ufDaaTKi/rpi4-node-indi-release/build/CMakeFiles/edit_cache.dir
-C:/workspace/astro/oal/.qtcreator/qtc-cmake-presets-ufDaaTKi/rpi4-node-indi-release/build/CMakeFiles/rebuild_cache.dir
