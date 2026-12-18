@@ -79,3 +79,5 @@ Historical release notes зберігаються як provenance. Поточн�
 
 - `NIGHT_VISION.md` — Normal, Night Vision, Strict Night Mode та display-only black→red mono/raw preview.
 - `MOBILE_QML_GUI.md` — напрям mobile/touch Qt Quick/QML frontend для OAL 1.0.
+
+- `VISUAL_OBSERVATION_IMAGE_LOCK.md` — fullscreen/projector Live View, current local sky, Image Lock, Moon/planet AF, SER UX.

@@ -7,6 +7,7 @@
 #include <QPainter>
 #include <QPainterPath>
 #include <QWheelEvent>
+#include <QVector3D>
 #include <algorithm>
 #include <cmath>
 
@@ -21,6 +22,45 @@ QString normalizedName(const QString &text) {
 QColor starColor(double magnitude) {
     const int value = std::clamp(int(255.0 - std::max(0.0, magnitude) * 15.0), 150, 255);
     return QColor(value, value, std::min(255, value + 20));
+}
+
+
+double rev(double x){x=std::fmod(x,360.0);return x<0.0?x+360.0:x;}
+double sind(double x){return std::sin(x*kPi/180.0);} double cosd(double x){return std::cos(x*kPi/180.0);}
+double atan2d(double y,double x){return std::atan2(y,x)*180.0/kPi;}
+struct OrbitalElements { double N,i,w,a,e,M; };
+OrbitalElements planetElements(const QString &name,double d){
+    if(name=="Mercury")return {48.3313+3.24587e-5*d,7.0047+5.00e-8*d,29.1241+1.01444e-5*d,0.387098,0.205635+5.59e-10*d,168.6562+4.0923344368*d};
+    if(name=="Venus")return {76.6799+2.46590e-5*d,3.3946+2.75e-8*d,54.8910+1.38374e-5*d,0.723330,0.006773-1.302e-9*d,48.0052+1.6021302244*d};
+    if(name=="Mars")return {49.5574+2.11081e-5*d,1.8497-1.78e-8*d,286.5016+2.92961e-5*d,1.523688,0.093405+2.516e-9*d,18.6021+0.5240207766*d};
+    if(name=="Jupiter")return {100.4542+2.76854e-5*d,1.3030-1.557e-7*d,273.8777+1.64505e-5*d,5.20256,0.048498+4.469e-9*d,19.8950+0.0830853001*d};
+    if(name=="Saturn")return {113.6634+2.38980e-5*d,2.4886-1.081e-7*d,339.3939+2.97661e-5*d,9.55475,0.055546-9.499e-9*d,316.9670+0.0334442282*d};
+    if(name=="Uranus")return {74.0005+1.3978e-5*d,0.7733+1.9e-8*d,96.6612+3.0565e-5*d,19.18171-1.55e-8*d,0.047318+7.45e-9*d,142.5905+0.011725806*d};
+    if(name=="Neptune")return {131.7806+3.0173e-5*d,1.7700-2.55e-7*d,272.8461-6.027e-6*d,30.05826+3.313e-8*d,0.008606+2.15e-9*d,260.2471+0.005995147*d};
+    return {0,0,282.9404+4.70935e-5*d,1.0,0.016709-1.151e-9*d,356.0470+0.9856002585*d}; // Earth
+}
+QVector3D helio(const OrbitalElements &el){
+    const double M=rev(el.M),Mr=M*kPi/180.0;double E=M+(180.0/kPi)*el.e*std::sin(Mr)*(1.0+el.e*std::cos(Mr));
+    for(int n=0;n<4;++n){const double Er=E*kPi/180.0;E-=(E-(180.0/kPi)*el.e*std::sin(Er)-M)/(1.0-el.e*std::cos(Er));}
+    const double Er=E*kPi/180.0,xv=el.a*(std::cos(Er)-el.e),yv=el.a*std::sqrt(1.0-el.e*el.e)*std::sin(Er);const double v=atan2d(yv,xv),r=std::hypot(xv,yv);const double vw=(v+el.w);
+    const double xh=r*(cosd(el.N)*cosd(vw)-sind(el.N)*sind(vw)*cosd(el.i));
+    const double yh=r*(sind(el.N)*cosd(vw)+cosd(el.N)*sind(vw)*cosd(el.i));
+    const double zh=r*(sind(vw)*sind(el.i));return QVector3D(float(xh),float(yh),float(zh));
+}
+EquatorialCoord eclipticVectorToJ2000(double x,double y,double z,double d,const QDateTime &utc){
+    const double obl=23.4393-3.563e-7*d;const double xe=x,ye=y*cosd(obl)-z*sind(obl),ze=y*sind(obl)+z*cosd(obl);double ra=rev(atan2d(ye,xe));const double dec=atan2d(ze,std::hypot(xe,ye));return convertEquatorialFrame({ra,dec,EquatorialFrame::JNow},EquatorialFrame::J2000,utc);
+}
+EquatorialCoord approximateSolarObject(const QString &name,const QDateTime &utc){
+    const double jd=2440587.5+double(utc.toUTC().toMSecsSinceEpoch())/86400000.0;const double d=jd-2451543.5;const auto earthEl=planetElements("Earth",d);const QVector3D earth=helio(earthEl);
+    if(name=="Sun")return eclipticVectorToJ2000(earth.x(),earth.y(),earth.z(),d,utc);
+    if(name=="Moon"){
+        OrbitalElements m{125.1228-0.0529538083*d,5.1454,318.0634+0.1643573223*d,60.2666,0.054900,115.3654+13.0649929509*d};QVector3D q=helio(m);double lon=rev(atan2d(q.y(),q.x())),lat=atan2d(q.z(),std::hypot(q.x(),q.y()));
+        const double Lm=rev(m.N+m.w+m.M),Ls=rev(earthEl.w+earthEl.M),Mm=rev(m.M),Ms=rev(earthEl.M),D=rev(Lm-Ls),F=rev(Lm-m.N);
+        lon+=-1.274*sind(Mm-2*D)+0.658*sind(2*D)-0.186*sind(Ms)-0.059*sind(2*Mm-2*D)-0.057*sind(Mm-2*D+Ms)+0.053*sind(Mm+2*D)+0.046*sind(2*D-Ms)+0.041*sind(Mm-Ms)-0.035*sind(D)-0.031*sind(Mm+Ms)-0.015*sind(2*F-2*D)+0.011*sind(Mm-4*D);
+        lat+=-0.173*sind(F-2*D)-0.055*sind(Mm-F-2*D)-0.046*sind(Mm+F-2*D)+0.033*sind(F+2*D)+0.017*sind(2*Mm+F);
+        const double r=q.length();return eclipticVectorToJ2000(r*cosd(lon)*cosd(lat),r*sind(lon)*cosd(lat),r*sind(lat),d,utc);
+    }
+    const QVector3D ph=helio(planetElements(name,d));return eclipticVectorToJ2000(ph.x()+earth.x(),ph.y()+earth.y(),ph.z()+earth.z(),d,utc);
 }
 } // namespace
 
@@ -48,7 +88,7 @@ void SkyMapWidget::setShowLabels(bool enabled) { showLabels_ = enabled; update()
 void SkyMapWidget::setShowDsos(bool enabled) { showDsos_ = enabled; update(); }
 void SkyMapWidget::setShowConstellations(bool enabled) { showConstellations_ = enabled; update(); }
 
-bool SkyMapWidget::hasSelection() const { return customSelection_.has_value() || (selectedIndex_ >= 0 && selectedIndex_ < int(catalog().size())); }
+bool SkyMapWidget::hasSelection() const { const auto objects=currentObjects(); return customSelection_.has_value() || (selectedIndex_ >= 0 && selectedIndex_ < int(objects.size())); }
 QString SkyMapWidget::selectedName() const {
     if(customSelection_) {
         const double raHours = customSelection_->raDeg / 15.0;
@@ -57,19 +97,19 @@ QString SkyMapWidget::selectedName() const {
             .arg(customSelection_->decDeg >= 0.0 ? "+" : "")
             .arg(customSelection_->decDeg, 0, 'f', 2);
     }
-    return selectedIndex_ >= 0 && selectedIndex_ < int(catalog().size()) ? catalog()[size_t(selectedIndex_)].name : QString{};
+    const auto objects=currentObjects(); return selectedIndex_ >= 0 && selectedIndex_ < int(objects.size()) ? objects[size_t(selectedIndex_)].name : QString{};
 }
 QString SkyMapWidget::selectedKind() const {
     if(customSelection_) return "Point";
-    return selectedIndex_ >= 0 && selectedIndex_ < int(catalog().size()) ? catalog()[size_t(selectedIndex_)].kind : QString{};
+    const auto objects=currentObjects(); return selectedIndex_ >= 0 && selectedIndex_ < int(objects.size()) ? objects[size_t(selectedIndex_)].kind : QString{};
 }
 double SkyMapWidget::selectedMagnitude() const {
-    return customSelection_ ? 99.0 : (selectedIndex_ >= 0 && selectedIndex_ < int(catalog().size()) ? catalog()[size_t(selectedIndex_)].magnitude : 99.0);
+    const auto objects=currentObjects(); return customSelection_ ? 99.0 : (selectedIndex_ >= 0 && selectedIndex_ < int(objects.size()) ? objects[size_t(selectedIndex_)].magnitude : 99.0);
 }
 EquatorialCoord SkyMapWidget::selectedCoordinate() const {
     if(customSelection_) return *customSelection_;
-    if(selectedIndex_ < 0 || selectedIndex_ >= int(catalog().size())) return {};
-    const auto &o = catalog()[size_t(selectedIndex_)];
+    const auto objects=currentObjects(); if(selectedIndex_ < 0 || selectedIndex_ >= int(objects.size())) return {};
+    const auto &o = objects[size_t(selectedIndex_)];
     return {o.raDeg, o.decDeg, EquatorialFrame::J2000};
 }
 HorizontalCoord SkyMapWidget::selectedHorizontal() const { return hasSelection() ? equatorialToHorizontal(selectedCoordinate(), observer_, utc_) : HorizontalCoord{}; }
@@ -77,7 +117,7 @@ HorizontalCoord SkyMapWidget::selectedHorizontal() const { return hasSelection()
 bool SkyMapWidget::selectObjectByName(const QString &text) {
     const QString wanted = normalizedName(text);
     if(wanted.isEmpty()) return false;
-    const auto &objects = catalog();
+    const auto objects = currentObjects();
     int exact = -1;
     int prefix = -1;
     int contains = -1;
@@ -119,7 +159,8 @@ QPointF SkyMapWidget::projectHorizontal(const HorizontalCoord &horizontal) const
     const double radial = (90.0 - altitude) / 90.0 * skyRadius();
     const double az = horizontal.azDeg * kPi / 180.0;
     const QPointF c = skyCenter();
-    return {c.x() + radial * std::sin(az), c.y() - radial * std::cos(az)};
+    const double eastSign = skyViewOrientation_ ? -1.0 : 1.0;
+    return {c.x() + eastSign * radial * std::sin(az), c.y() - radial * std::cos(az)};
 }
 
 std::optional<HorizontalCoord> SkyMapWidget::unprojectHorizontal(const QPointF &point) const {
@@ -130,13 +171,14 @@ std::optional<HorizontalCoord> SkyMapWidget::unprojectHorizontal(const QPointF &
     // The navigation surface intentionally represents only the visible hemisphere.
     if(radial > r) return std::nullopt;
     const double altDeg = std::clamp(90.0 - 90.0 * radial / r, 0.0, 90.0);
-    double azDeg = std::atan2(delta.x(), -delta.y()) * 180.0 / kPi;
+    const double eastSign = skyViewOrientation_ ? -1.0 : 1.0;
+    double azDeg = std::atan2(eastSign * delta.x(), -delta.y()) * 180.0 / kPi;
     if(azDeg < 0.0) azDeg += 360.0;
     return HorizontalCoord{azDeg, altDeg};
 }
 
 std::optional<int> SkyMapWidget::nearestObject(const QPointF &point, double radiusPx) const {
-    const auto &objects = catalog();
+    const auto objects = currentObjects();
     double best = radiusPx;
     int bestIndex = -1;
     for(int i = 0; i < int(objects.size()); ++i) {
@@ -152,12 +194,12 @@ std::optional<int> SkyMapWidget::nearestObject(const QPointF &point, double radi
 }
 
 void SkyMapWidget::setSelectedIndex(int index, bool emitSignal) {
-    if(index < 0 || index >= int(catalog().size())) return;
+    const auto objects=currentObjects(); if(index < 0 || index >= int(objects.size())) return;
     customSelection_.reset();
     selectedIndex_ = index;
     update();
     if(emitSignal) {
-        const auto &o = catalog()[size_t(index)];
+        const auto &o = objects[size_t(index)];
         emit selectionChanged(o.name, o.raDeg, o.decDeg);
     }
 }
@@ -255,7 +297,8 @@ void SkyMapWidget::paintEvent(QPaintEvent *) {
     }
     for(double az : {0.0, 45.0, 90.0, 135.0, 180.0, 225.0, 270.0, 315.0}) {
         const double a = az * kPi / 180.0;
-        const QPointF e{c.x() + r * std::sin(a), c.y() - r * std::cos(a)};
+        const double eastSign = skyViewOrientation_ ? -1.0 : 1.0;
+        const QPointF e{c.x() + eastSign * r * std::sin(a), c.y() - r * std::cos(a)};
         p.drawLine(c, e);
     }
 
@@ -265,14 +308,15 @@ void SkyMapWidget::paintEvent(QPaintEvent *) {
     p.setFont(directionFont);
     const auto drawDir = [&](const QString &text, double az) {
         const double a = az * kPi / 180.0;
-        const QPointF q{c.x() + (r + 15.0) * std::sin(a), c.y() - (r + 15.0) * std::cos(a)};
+        const double eastSign = skyViewOrientation_ ? -1.0 : 1.0;
+        const QPointF q{c.x() + eastSign * (r + 15.0) * std::sin(a), c.y() - (r + 15.0) * std::cos(a)};
         p.drawText(QRectF(q.x() - 14.0, q.y() - 10.0, 28.0, 20.0), Qt::AlignCenter, text);
     };
     drawDir("N", 0); drawDir("E", 90); drawDir("S", 180); drawDir("W", 270);
     directionFont.setBold(false);
     p.setFont(directionFont);
 
-    const auto &objects = catalog();
+    const auto objects = currentObjects();
     if(showConstellations_) {
         p.setPen(QPen(N(QColor(55,78,115),QColor(72,24,24)),1.0));
         for(const auto &seg : constellationSegments()) {
@@ -291,7 +335,11 @@ void SkyMapWidget::paintEvent(QPaintEvent *) {
         if(h.altDeg < 0.0) continue;
         const QPointF q = projectHorizontal(h);
         if(!rect().adjusted(-20,-20,20,20).contains(q.toPoint())) continue;
-        if(o.kind == "DSO") {
+        if(o.kind == "Solar System") {
+            const bool moon=o.name=="Moon",sun=o.name=="Sun";const double rr=sun?8.0:(moon?7.0:5.0);
+            p.setPen(QPen(C(sun?QColor(255,170,40):moon?QColor(230,230,210):QColor(255,190,90)),i==selectedIndex_?2.8:1.6));p.setBrush(C(sun?QColor(255,150,20,180):moon?QColor(210,210,190,140):QColor(220,140,70,160)));p.drawEllipse(q,rr,rr);
+            if(i==selectedIndex_){p.setBrush(Qt::NoBrush);p.drawEllipse(q,rr+5,rr+5);}
+        } else if(o.kind == "DSO") {
             p.setPen(QPen(C(QColor(80, 210, 220)), i == selectedIndex_ ? 2.5 : 1.2));
             p.setBrush(Qt::NoBrush);
             const double rr = i == selectedIndex_ ? 6.5 : 4.5;
@@ -307,7 +355,7 @@ void SkyMapWidget::paintEvent(QPaintEvent *) {
                 p.drawEllipse(q, rr + 5.0, rr + 5.0);
             }
         }
-        if(showLabels_ && (i == selectedIndex_ || o.kind == "DSO" || o.magnitude <= 1.8)) {
+        if(showLabels_ && (i == selectedIndex_ || o.kind == "DSO" || o.kind == "Solar System" || o.magnitude <= 1.8)) {
             p.setPen(i==selectedIndex_?C(QColor(255,215,90)):N(QColor(180,200,220),QColor(156,44,44)));
             p.drawText(q + QPointF(7.0, -5.0), o.name);
         }
@@ -349,7 +397,7 @@ void SkyMapWidget::paintEvent(QPaintEvent *) {
     }
 
     p.setPen(N(QColor(120,145,170),QColor(126,36,36)));
-    p.drawText(10, height() - 12, QString("UTC %1   site %2°, %3°   zoom %4×")
+    p.drawText(10, height() - 12, QString("LIVE SKY  UTC %1   site %2°, %3°   zoom %4×")
                .arg(utc_.toString("yyyy-MM-dd HH:mm:ss"))
                .arg(observer_.latitudeDeg,0,'f',3).arg(observer_.longitudeDeg,0,'f',3).arg(zoom_,0,'f',1));
 }
@@ -395,6 +443,14 @@ void SkyMapWidget::wheelEvent(QWheelEvent *event) {
     zoom_ = std::clamp(zoom_ * factor, 0.75, 4.5);
     update();
     event->accept();
+}
+
+std::vector<SkyMapWidget::SkyObject> SkyMapWidget::currentObjects() const {
+    std::vector<SkyObject> out=catalog();
+    struct S{const char*name;double mag;};
+    static const S solar[]={{"Sun",-26.7},{"Moon",-12.0},{"Mercury",0.0},{"Venus",-4.0},{"Mars",0.5},{"Jupiter",-2.2},{"Saturn",0.7},{"Uranus",5.7},{"Neptune",7.8}};
+    for(const auto &s:solar){const auto q=approximateSolarObject(QString::fromLatin1(s.name),utc_);out.push_back({QString::fromLatin1(s.name),"Solar System",q.raDeg,q.decDeg,s.mag});}
+    return out;
 }
 
 int SkyMapWidget::objectIndex(const QString &name) {

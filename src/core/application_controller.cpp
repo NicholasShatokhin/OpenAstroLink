@@ -1041,14 +1041,13 @@ void ApplicationController::publishLivePreview(const QString&role,const CameraFr
     if(oalWsServer_&&oalWsServer_->hasVideoClients())oalWsServer_->offerVideoFrame(role,image,publishedStats,publishedStats.value("jpegQuality").toInt(82));
     QMetaObject::invokeMethod(this,[this,role,f,image,publishedStats](){
         if(role=="guide")lastGuideFrame_=f;
-        else {previousFrame_=lastFrame_;lastFrame_=f;previewFrameCache_.push_back(f);while(previewFrameCache_.size()>8)previewFrameCache_.pop_front();emit frameCaptured(image,f.id);}
+        else {previousFrame_=lastFrame_;lastFrame_=f;previewFrameCache_.push_back(f);while(previewFrameCache_.size()>8)previewFrameCache_.pop_front();}
         emit videoFrameCaptured(image,role,publishedStats);
     },Qt::QueuedConnection);
 }
 
 QString ApplicationController::startLiveViewForCamera(const QString&role,const std::shared_ptr<ICamera>&selectedCamera,const LiveViewRequest&request,QString*error){
     if(!selectedCamera){if(error)*error=role=="guide"?"No guide camera connected":"No camera connected";return{};}
-    if(selectedCamera->backendName().startsWith("native:oal.canon/")){if(error)*error="Canon live view requires the EDSDK EVF transport; repeated still captures are intentionally disabled to protect the shutter. Use QHY/ASI for finder alignment in this release.";return{};}
     LiveViewRequest r=request;
     r.exposureSec=std::clamp(r.exposureSec,0.00001,10.0);r.gain=std::max(0,r.gain);r.offset=std::max(0,r.offset);r.binX=std::clamp(r.binX,1,4);r.binY=std::clamp(r.binY,1,4);
     // targetFps is retained only for old API clients. New clients set an
@@ -1201,11 +1200,17 @@ bool ApplicationController::cancelOperation(const QString&id,QString*error){
     else if(runningAdaptiveSolve&&camera_)emit logMessage("Adaptive solve cancellation requested; current short exposure cannot be interrupted by this backend");
     if(runningGuideExposure&&guideCamera_&&guideCamera_->canAbortExposure())guideCamera_->abortExposure(nullptr);
     if(runningPolar){if(camera_&&camera_->canAbortExposure())camera_->abortExposure(nullptr);if(mount_)mount_->abortMotion(nullptr);}
-    // Native QHY Live View is a continuous SDK stream, not a single exposure.
-    // Let its worker leave the frame loop and call StopQHYCCDLive itself; using
-    // CancelQHYCCDExposingAndReadout here corrupts the subsequent still mode.
-    if(runningLiveView&&camera_&&!camera_->backendName().startsWith("native:oal.qhy/")&&camera_->canAbortExposure())camera_->abortExposure(nullptr);
-    if(runningGuideLiveView&&guideCamera_&&!guideCamera_->backendName().startsWith("native:oal.qhy/")&&guideCamera_->canAbortExposure())guideCamera_->abortExposure(nullptr);
+    // Native continuous streams need backend-specific cancellation. QHY must
+    // leave its worker and call StopQHYCCDLive itself; CancelQHYCCDExposingAndReadout
+    // corrupts the next still capture. Canon EDSDK is the opposite failure mode:
+    // a frame call may hold the normal per-device invocation lane, so issue the
+    // driver's lock-bypassing phase-1 EVF stop immediately from the cancel path.
+    if(runningLiveView&&camera_&&camera_->backendName().startsWith("native:oal.canon/")){
+        if(auto native=std::dynamic_pointer_cast<NativeOalCamera>(camera_)){QString stopError;if(!native->requestNativeLiveStop(&stopError)&&!stopError.isEmpty())emit logMessage("Canon Live View stop-request warning: "+stopError);}
+    }else if(runningLiveView&&camera_&&!camera_->backendName().startsWith("native:oal.qhy/")&&camera_->canAbortExposure())camera_->abortExposure(nullptr);
+    if(runningGuideLiveView&&guideCamera_&&guideCamera_->backendName().startsWith("native:oal.canon/")){
+        if(auto native=std::dynamic_pointer_cast<NativeOalCamera>(guideCamera_)){QString stopError;if(!native->requestNativeLiveStop(&stopError)&&!stopError.isEmpty())emit logMessage("Canon Guide Live stop-request warning: "+stopError);}
+    }else if(runningGuideLiveView&&guideCamera_&&!guideCamera_->backendName().startsWith("native:oal.qhy/")&&guideCamera_->canAbortExposure())guideCamera_->abortExposure(nullptr);
     return true;
 }
 QJsonObject ApplicationController::operation(const QString&id,QString*error)const{auto o=operations_.operationJson(id);if(o.isEmpty()&&error)*error="Operation not found";return o;}
@@ -1357,7 +1362,8 @@ bool ApplicationController::setCurrentMountAsPark(QString*e){
     return true;
 }
 bool ApplicationController::pulseGuide(GuideDirection d,int ms,QString*e){if(!ensureResourcesAvailable({"mount"},e))return false;if(!mount_){if(e)*e="No mount connected";return false;}return mount_->pulseGuide(d,ms,e);}
-bool ApplicationController::manualMountSlew(int a1,int a2,int rate,QString*e){a1=std::clamp(a1,-1,1);a2=std::clamp(a2,-1,1);rate=std::clamp(rate,0,9);const bool safetyStop=(a1==0&&a2==0);if(!safetyStop&&!ensureResourcesAvailable({"mount"},e))return false;if(!mount_){if(e)*e="No mount connected";return false;}if(safetyStop){QString owner;if(operations_.isResourceLocked("mount",&owner))operations_.cancel(owner,nullptr);}const bool ok=mount_->manualSlew(a1,a2,rate,e);if(ok){emit logMessage(QString("Manual mount slew: axis1=%1 axis2=%2 rate=%3").arg(a1).arg(a2).arg(rate));/* Do not call emitState() in the press/release hot path: stateJson() performs mount I/O and can delay the next safety-critical STOP request on a degraded Wi-Fi link. */}return ok;}
+bool ApplicationController::manualMountSlew(int a1,int a2,int rate,QString*e){++mountNudgeGeneration_;a1=std::clamp(a1,-1,1);a2=std::clamp(a2,-1,1);rate=std::clamp(rate,0,9);const bool safetyStop=(a1==0&&a2==0);if(!safetyStop&&!ensureResourcesAvailable({"mount"},e))return false;if(!mount_){if(e)*e="No mount connected";return false;}if(safetyStop){QString owner;if(operations_.isResourceLocked("mount",&owner))operations_.cancel(owner,nullptr);}const bool ok=mount_->manualSlew(a1,a2,rate,e);if(ok){emit logMessage(QString("Manual mount slew: axis1=%1 axis2=%2 rate=%3").arg(a1).arg(a2).arg(rate));/* Do not call emitState() in the press/release hot path: stateJson() performs mount I/O and can delay the next safety-critical STOP request on a degraded Wi-Fi link. */}return ok;}
+bool ApplicationController::nudgeMountAxes(int a1,int a2,int rate,int durationMs,QString*e){a1=std::clamp(a1,-1,1);a2=std::clamp(a2,-1,1);rate=std::clamp(rate,1,9);durationMs=std::clamp(durationMs,20,3000);if(a1==0&&a2==0){if(e)*e="Timed mount nudge needs at least one non-zero axis direction";return false;}if(!manualMountSlew(a1,a2,rate,e))return false;const quint64 generation=mountNudgeGeneration_;QTimer::singleShot(durationMs,this,[this,generation](){if(generation!=mountNudgeGeneration_)return;QString stopError;if(!manualMountSlew(0,0,0,&stopError))emit logMessage("Timed mount nudge STOP failed: "+stopError);else emit logMessage("Timed mount nudge completed; core STOP sent");});emit logMessage(QString("Timed mount nudge: axis1=%1 axis2=%2 rate=%3 duration=%4 ms (STOP owned by core)").arg(a1).arg(a2).arg(rate).arg(durationMs));return true;}
 GuidingStatus ApplicationController::startGuiding(){if(lastSolve_.success)guiding_.setTarget({lastSolve_.raDeg,lastSolve_.decDeg});auto s=guiding_.status();auto j=QJsonObject{{"active",s.active},{"raErrorArcsec",s.raErrorArcsec},{"decErrorArcsec",s.decErrorArcsec},{"rmsArcsec",s.rmsArcsec}};emit guidingChanged(j);if(oalWsServer_)oalWsServer_->broadcast("guidingUpdate",j);return s;}
 GuidingStatus ApplicationController::stopGuiding(){guiding_.stop();auto s=guiding_.status();auto j=QJsonObject{{"active",s.active},{"raErrorArcsec",s.raErrorArcsec},{"decErrorArcsec",s.decErrorArcsec},{"rmsArcsec",s.rmsArcsec}};emit guidingChanged(j);if(oalWsServer_)oalWsServer_->broadcast("guidingUpdate",j);return s;}
 GuidingStatus ApplicationController::guideUsingLastSolve(){QString busy;if(!ensureResourcesAvailable({"mount"},&busy)){emit logMessage("Guide update skipped: "+busy);return guiding_.status();}auto s=guiding_.update({lastSolve_.raDeg,lastSolve_.decDeg},mount_.get());auto j=QJsonObject{{"active",s.active},{"raErrorArcsec",s.raErrorArcsec},{"decErrorArcsec",s.decErrorArcsec},{"rmsArcsec",s.rmsArcsec}};emit guidingChanged(j);if(oalWsServer_)oalWsServer_->broadcast("guidingUpdate",j);return s;}

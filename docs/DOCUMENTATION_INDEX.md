@@ -80,3 +80,5 @@ Historical release notes are retained as provenance. Current qualification claim
 
 - `NIGHT_VISION.md` — Normal, Night Vision, Strict Night Mode and display-only black→red mono/raw preview.
 - `MOBILE_QML_GUI.md` — OAL 1.0 mobile/touch Qt Quick/QML frontend direction.
+
+- `VISUAL_OBSERVATION_IMAGE_LOCK.md` — fullscreen/projector Live View, current local sky, Image Lock, Moon/planet AF, SER UX.

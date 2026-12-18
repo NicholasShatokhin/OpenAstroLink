@@ -33,7 +33,7 @@ Live View and autofocus acquisition frames are intentionally preview-only. A nor
 
 ### Canon DSLR safety
 
-v0.2.10.33 intentionally rejects Live View on the native Canon EDSDK still-capture path. Repeating CR2 captures at several frames per second would actuate the mechanical shutter and is not an acceptable substitute for EVF. A later Canon driver revision should implement the EDSDK EVF output-device/EVF-image transport.
+The native Canon EDSDK driver now has a dedicated **EVF-to-PC Live View transport**. It enables `kEdsPropID_Evf_OutputDevice` for the PC, retrieves EVF JPEG frames with `EdsDownloadEvfImage()`, and publishes them through the same native OAL streaming interface used by the desktop/mobile Live View pipeline. This does **not** record a movie and does **not** repeatedly actuate the mechanical shutter. The previous repeated-still fallback remains intentionally absent. Canon EVF is source-qualified and awaits EOS 550D HIL for sustained frame rate, thermal behaviour and reconnect/transport-loss handling.
 
 ## Live / Finder GUI
 

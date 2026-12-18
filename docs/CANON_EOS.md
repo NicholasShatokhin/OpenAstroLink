@@ -142,3 +142,16 @@ The EDSDK backend registers the per-camera state-event handler. `kEdsStateEvent_
 
 Windows Canon EDSDK configuration now treats the import library and runtime as one SDK/ABI pair. `EDSDK_64/Library/EDSDK.lib` is paired with sibling `EDSDK_64/Dll`; PE-machine validation rejects the parallel I386 runtime tree. Fresh configure/build passes with two AMD64 Canon runtime DLLs staged. The remaining acceptance test is node-registry runtime loading of `oal.canon` without Win32 error 193, followed by the normal Canon exposure/reconnect regression.
 
+## EOS 550D EVF state-machine hardening — 2026-10-06
+
+Windows HIL showed that the first EVF implementation was too optimistic for the EOS 550D: setting `Evf_OutputDevice=PC` could return success before a transferable EVF frame existed, and `camera.liveStop` could wait behind a `camera.liveFrame` call holding the same operation mutex. The body also became awkward to control physically while PC-only EVF output was active.
+
+The Canon live-view state machine now:
+
+- preserves the previous `kEdsPropID_Evf_OutputDevice` and `kEdsPropID_Evf_Mode`;
+- enables **TFT + PC** EVF output for older-EOS compatibility and to avoid the PC-only UI-lock behaviour;
+- verifies startup by successfully downloading an EVF frame before returning `camera.liveStart` success;
+- raises an asynchronous `liveStopRequested` flag before waiting for the EDSDK operation mutex, allowing a blocked/retrying EVF frame request to unwind;
+- restores both prior EVF output and prior EVF mode on Stop, disconnect and cleanup.
+
+OAL still does **not** start Canon movie recording and does **not** emulate Live View through repeated still captures. Post-fix EOS 550D HIL is pending. See `evidence/hil/canon_evf_2026-10-06/`.

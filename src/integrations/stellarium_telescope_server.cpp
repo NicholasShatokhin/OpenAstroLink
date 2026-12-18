@@ -109,9 +109,22 @@ void StellariumTelescopeServer::processBuffer(QTcpSocket *socket) {
         QString error;
         if (!controller_->slewMount(target, &error))
             emit logMessage("Stellarium GOTO rejected: " + error);
-        else
-            emit logMessage(QString("Stellarium GOTO decoded/forwarded unchanged: RA=%1 deg DEC=%2 deg")
-                            .arg(target.raDeg, 0, 'f', 6).arg(target.decDeg, 0, 'f', 6));
+        else {
+            // Stellarium's legacy telescope protocol carries only RA/Dec, not
+            // object identity or tracking-rate metadata. A GOTO while tracking
+            // is OFF otherwise leaves the field drifting at the full sidereal
+            // rate (observed during Moon visual HIL). Preserve an already
+            // enabled Lunar/Solar mode, but make a tracking-off GOTO useful by
+            // enabling Sidereal. Moon users can select Lunar in Mount & Guide
+            // (or use OAL Sky Map, which knows the Moon identity).
+            MountStatus st;QString trackError;QString trackNote;
+            if(controller_->mountStatus(st,nullptr)&&!st.tracking){
+                if(controller_->setMountTracking(true,TrackingRate::Sidereal,&trackError))trackNote="; tracking auto-enabled: sidereal (Stellarium protocol has no object/rate metadata)";
+                else trackNote="; WARNING: could not auto-enable tracking: "+trackError;
+            }
+            emit logMessage(QString("Stellarium GOTO decoded/forwarded unchanged: RA=%1 deg DEC=%2 deg%3")
+                            .arg(target.raDeg, 0, 'f', 6).arg(target.decDeg, 0, 'f', 6).arg(trackNote));
+        }
     }
 }
 

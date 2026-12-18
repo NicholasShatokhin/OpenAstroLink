@@ -1,0 +1,2 @@
+C:/workspace/astro/oal/.qtcreator/qtc-cmake-presets-ufDaaTKi/linux-node-release/build/CMakeFiles/edit_cache.dir
+C:/workspace/astro/oal/.qtcreator/qtc-cmake-presets-ufDaaTKi/linux-node-release/build/CMakeFiles/rebuild_cache.dir

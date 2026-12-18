@@ -74,6 +74,7 @@ public:
     bool setCurrentMountAsPark(QString *error=nullptr) override;
     bool pulseGuide(GuideDirection direction,int durationMs,QString *error=nullptr) override;
     bool manualMountSlew(int axis1Direction,int axis2Direction,int rateLevel,QString *error=nullptr) override;
+    bool nudgeMountAxes(int axis1Direction,int axis2Direction,int rateLevel,int durationMs,QString *error=nullptr) override;
 
     GuidingStatus startGuiding() override;
     GuidingStatus stopGuiding() override;

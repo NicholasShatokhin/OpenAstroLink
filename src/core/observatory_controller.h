@@ -78,6 +78,8 @@ public:
     virtual bool setCurrentMountAsPark(QString *error = nullptr) = 0;
     virtual bool pulseGuide(GuideDirection direction, int durationMs, QString *error = nullptr) = 0;
     virtual bool manualMountSlew(int axis1Direction, int axis2Direction, int rateLevel, QString *error = nullptr) = 0;
+    // Safe bounded raw-axis nudge. The core owns the stop timer, so a remote GUI/network loss cannot leave a nudge running indefinitely.
+    virtual bool nudgeMountAxes(int axis1Direction, int axis2Direction, int rateLevel, int durationMs, QString *error = nullptr) = 0;
 
     virtual GuidingStatus startGuiding() = 0;
     virtual GuidingStatus stopGuiding() = 0;

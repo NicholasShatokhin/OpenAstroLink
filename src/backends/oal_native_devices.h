@@ -55,6 +55,7 @@ public:
     bool startNativeLive(const LiveViewRequest &request, QString *error=nullptr);
     bool nextNativeLiveFrame(CameraFrame &frame, int timeoutMs, QString *error=nullptr);
     bool stopNativeLive(QString *error=nullptr);
+    bool requestNativeLiveStop(QString *error=nullptr);
 private:
     LiveViewRequest liveRequest_{};
     QSize sensorSizeCache_{};

@@ -1,3 +1,7 @@
+> **Canon EOS 550D EVF repeated-restart HIL (2026-10-06; post-fix retest pending):** physical EVF/JPEG Live View is confirmed working and the first Start/Stop cycles succeeded, but a later restart wedged: the GUI observed repeated HTTP timeouts and the body remained in Live View until power-cycle. Source analysis found that `camera.liveStop` could be blocked behind the normal per-device loader lane held by `camera.liveFrame`, and that transient `DEVICE_BUSY`/`OBJECT_NOTREADY` during EVF restore could discard the saved pre-Live-View state. The source now gives Canon `camera.liveStop` a lock-bypassing phase-1 path, requests it immediately from operation cancellation, uses a timed camera operation mutex, performs retry+readback verification for `Evf_OutputDevice`/`Evf_Mode`, preserves stale cleanup state on failure, refuses a new Live View until stale state is cleaned, and lets an in-flight frame finish cleanup after observing the stop flag. This is **source-qualified only**; require 10 consecutive Start/Stop cycles, then 20–30 min EVF + Stop + still capture + USB reconnect before Canon EVF is release-qualified.
+
+> **Visual observation / current-sky source delta (2026-09-26; post-build HIL pending):** the desktop source now adds F11 fullscreen Projector Live View, a latest-only 60 Hz GUI presenter with separate capture/encoded-preview/GUI-present/record FPS telemetry, explicit SER ARMED/final-path/Open-folder UX, a live site/time sky with Sun/Moon/planet ephemerides plus the existing star/DSO catalogue, Moon GOTO -> Lunar tracking and tracking-off Stellarium GOTO -> Sidereal tracking, a calibrated Image Lock closed loop for stable wired/native OAL mount backends using core-owned bounded nudges, and a dedicated Moon/planet autofocus metric using limb + surface detail with pre-sweep auto-metering and final micro-refinement. Automatic Image Lock remains intentionally blocked on `synscan-wifi`/`synscan-app` until that transport passes a separate STOP HIL gate. Frozen direct-MC geometry v9 is unchanged. All 82 current `tools/*check.py` static guards pass; focused guards also pass 43/43 high-rate and 21/21 visual/current-sky assertions. This environment has no Qt6 development kit, so no new native build is claimed; fresh Windows/MSVC build and physical HIL remain required.
+
 > **2026-09-22 night-workflow HIL regression + source hardening (post-buildfix4, rebuild pending):** physical QHY5III462C basic capture/FITS/native Live View are HIL-positive, while three release-critical defects were reproduced. Star/Scene/Bahtinov AF reached near-focus but could stop short; star telemetry repeatedly hit the detector cap `stars=100` on a sparse high-gain field. The star detector is now local-background/MAD/SNR/HFR based, stellar AF uses median HFR, generic AF adds final micro-refinement/verification, and Scene AF final selection is less over-conservative. Direct SynScan/EQDrive Wi-Fi manual motion had a **safety FAIL** under UDP degradation: STOP could not be confirmed and one axis continued until a mount reboot. The source now serializes UDP transactions, drains stale replies, bounds manual/status latency and sends repeated out-of-band instant STOP datagrams to **both axes before any ACK/status wait**; synchronous full-state polling was removed from the press/release hot path. Plate solve correctly found only 0–3 usable matches in the sparse field, but adaptive exposure had been metering the robust-stretched solver image and wrongly reduced a dark exposure `1.5 -> 0.975 -> 0.63375 s`; feedback now uses raw-linear statistics and tracks processed-frame stars separately. Previous baseline static qualification was **94/94 PASS**; targeted guards for these changes plus direct-MC v9/parity, QHY Live and high-rate/Dual-Live pass. Fresh Windows compile and post-fix physical HIL are still required. **Geometry v9, `Axis1Sign=+1`, `Axis2Sign=-1`, Home/Park and serial/Wi-Fi polarity parity are unchanged.**
 
 ## OpenCV/UVC failed-connect hardening — 2026-09-21
@@ -246,7 +250,7 @@ High-rate acceptance: short exposure, `Capture FPS=MAX`, `Preview=60`, record `c
 | `oal.canon` node-registry runtime load after buildfix9 | 🟡 immediate |
 | reconnect/hotplug regression | 🟡 |
 | exposure >30 s regression | 🟡 |
-| Dedicated EDSDK EVF high-rate Live View | ⬜ |
+| Dedicated EDSDK EVF Live View | 🟡 source implemented; EOS 550D HIL pending |
 
 ## Focusing
 
@@ -651,8 +655,8 @@ After the supervised 0.3 Beta, OAL 1.0 requires production reliability/autonomy 
 ### Smart Telescope + mobile GUI
 
 - ⬜ Smart Telescope UX: target browser, Observe workflow, setup/alignment assistants and automatic focus/center orchestration.
-- ⬜ Separate Qt Quick/QML mobile/touch frontend for OAL 1.0.
-- ⬜ Android/tablet responsive layout, Live View/WebRTC, Sky Map, target selection, focus/capture and scheduler monitoring.
+- 🟡 Separate Qt Quick/QML mobile/touch frontend for OAL 1.0 — v0.1 source scaffold now exists (Android Qt 6.10 + Sailfish Qt 5.6-compatible); SDK build/device HIL pending.
+- 🟡 Android/tablet responsive layout — Connect/Dashboard/OALV Live View/SER/mount/focus vertical slice implemented; WebRTC, Sky Map, target selection and scheduler monitoring remain.
 - ⬜ Night Vision / Strict Night equivalents in QML.
 - ⬜ Hardware ownership remains in the OAL Node; the QML client uses the same API/events/WebRTC stack.
 
@@ -662,3 +666,10 @@ After the supervised 0.3 Beta, OAL 1.0 requires production reliability/autonomy 
 - ⬜ Linux/Raspberry Pi packages and update/migration tooling.
 - ⬜ Complete stable OpenAPI/protocol versioning, client examples/SDKs and third-party conformance.
 
+### Canon EVF follow-up
+- [x] Reproduce EOS 550D EVF start/stop compatibility problem.
+- [x] Add TFT+PC output, startup-frame verification and interruptible Stop state machine.
+- [x] Physical EOS 550D EVF/JPEG Live View and initial Start/Stop cycles confirmed.
+- [x] Reproduce repeated-restart hang after successful cycles; add loader-bypass Stop + verified stale-state cleanup source hardening.
+- [ ] Rebuild on Windows and verify 10x Start/Stop without touching camera controls.
+- [ ] Run 20–30 min EVF, Stop, still capture, and USB reconnect regression.

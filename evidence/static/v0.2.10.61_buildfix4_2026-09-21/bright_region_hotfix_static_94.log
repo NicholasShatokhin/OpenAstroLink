@@ -1,0 +1,68 @@
+OpenAstroLink bright-region hotfix static regression — 2026-09-21
+
+Root cause: unsigned best=-1 in brightest-region tile search forced first-block coordinates (x=4,y=4 at 320x240/bin2).
+Source fix: reusable bright_region_detector with double bestMean, original-coordinate mapping, flat-frame rejection, C++ smoke test and Python guard.
+
+Full Python/static matrix: 94/94 PASS (77 tools/*_check.py + 17 tests/*.py).
+
+PASS: src/algorithms/bright_region_detector.cpp: double bestMean = -1.0;
+PASS: src/algorithms/bright_region_detector.cpp: out.contrast = bestMean - out.globalMean;
+PASS: src/algorithms/bright_region_detector.cpp: if (out.contrast < 2.0) return out;
+PASS: src/algorithms/bright_region_detector.cpp: out.centerPx = QPointF(
+PASS: src/gui/main_window.cpp: #include "algorithms/bright_region_detector.h"
+PASS: src/gui/main_window.cpp: const BrightRegionResult brightResult=detectBrightRegion(image);
+PASS: tests/bright_region_smoke.cpp: x=4,y=4 unsigned-best bug
+PASS: tests/bright_region_smoke.cpp: BRIGHT_REGION_SMOKE_PASS
+PASS: CMakeLists.txt: src/algorithms/bright_region_detector.cpp
+PASS: CMakeLists.txt: oal-bright-region-smoke
+BRIGHT_REGION_DETECTOR_CHECK_PASS 10/10
+
+PASS: current release version
+PASS: OpenAPI high-rate capture limit
+PASS: OpenAPI independent preview limit
+PASS: streaming architecture documentation
+PASS: release note
+PASS: capture rate independently unlimited by default
+PASS: preview defaults to 60 FPS
+PASS: high-rate 8-bit live default
+PASS: preview downscale independent from acquisition
+PASS: guide Live View API
+PASS: independent guide-camera resource operation
+PASS: preview processing off acquisition thread
+PASS: droppable latest preview work
+PASS: raw SER write in acquisition path
+PASS: record-drop plus final cancelled-operation qualification telemetry
+PASS: binary OALV video framing
+PASS: dedicated /video WebSocket path
+PASS: events isolated from video clients
+PASS: JPEG encoding off event-loop thread
+PASS: binary WebSocket video delivery
+PASS: dedicated remote event WebSocket
+PASS: dedicated remote video WebSocket
+PASS: remote binary video receiver
+PASS: OALV binary decoder
+PASS: main/guide live REST roles
+PASS: dual camera alignment view
+PASS: live bit-depth control
+PASS: preview bandwidth control
+PASS: QHY reusable live buffer
+PASS: QHY high-rate transfer-bit selection
+PASS: ASI reusable live buffer
+PASS: ASI live bit-depth selection
+PASS: native frame avoids second full-frame clone
+PASS: planetary tracking analysis decimated from raw record rate
+PASS: planetary preview uses droppable OALV path
+PASS: old 30 FPS clamp removed
+PASS: stale QHY 30 FPS capability removed
+PASS: OALV preserves source preview width separately
+PASS: OALV width describes encoded JPEG payload
+PASS: remote OALV JPEG decoded once
+PASS: remote OALV avoids second JPEG decode
+PASS: same native camera cannot occupy both Dual Live roles
+PASS: QHY per-frame mem-length query removed from steady state
+High-rate / Dual Live: 43/43 checks passed
+
+HIL boundary:
+- Integrated Windows OpenCV/UVC Main Live View: HIL-positive from supplied screenshot.
+- Bright-region post-fix marker/coordinate HIL: pending fresh Windows rebuild.
+- Frozen mount geometry v9 unchanged.

@@ -1,0 +1,583 @@
+20:56:15 Mount target fields copied from Sky Map: Sky point RA 1.843h Dec -1.40° — RA=27.649364° DEC=-1.401126° J2000
+
+20:56:22 ERROR: No mount connected
+
+20:56:37 Main camera configured on node: native:oal.qhy/qhy%3AQHY5III462C-f4deb64786dff90db
+
+20:56:46 Mount configured on node: synscan-wifi
+
+20:56:57 Focuser configured on node: native:oal.gemini/gemini-eaf%3ACOM4
+
+20:57:09 Live View started: op-4d3c6077-c735-4962-9c7f-e70dcf3c43f6
+
+20:57:15 Sky Map: unpark requested
+
+20:57:17 Sky Map GOTO: Sky point RA 1.843h Dec -1.40° — RA=27.649364° DEC=-1.401126° J2000
+
+20:58:19 Mount target fields copied from Sky Map: Hamal — RA=31.793400° DEC=23.462400° J2000
+
+20:58:23 Sky Map GOTO: Hamal — RA=31.793400° DEC=23.462400° J2000
+
+20:58:49 Live debayer enabled: bin set to 1x1 to preserve CFA color samples
+
+20:58:54 Live View stop requested
+
+20:58:55 Live View stopped
+
+20:59:16 Live View started: op-80b6a400-6271-4e88-88cd-4f04d23fbc92
+
+20:59:29 Live View stop requested
+
+20:59:31 Live View stopped
+
+20:59:31 Live View stop requested
+
+20:59:33 Live View started: op-4b537249-235e-43d8-887e-01a825249159
+
+20:59:43 Live View stop requested
+
+20:59:44 Live View stopped
+
+20:59:48 Live View started: op-4bfaf2de-ec14-4824-adee-f42a6e225629
+
+21:00:06 Live View stop requested
+
+21:00:07 Live View stopped
+
+21:00:09 Live View started: op-6622de86-dfae-4e2a-8ba1-0ada0aed4000
+
+21:00:28 Mount target fields copied from Sky Map: Sky point RA 3.141h Dec +11.00° — RA=47.110415° DEC=11.002242° J2000
+
+21:00:32 Sky Map GOTO: Sky point RA 3.141h Dec +11.00° — RA=47.110415° DEC=11.002242° J2000
+
+21:00:46 Sky Map GOTO: Sky point RA 3.141h Dec +11.00° — RA=47.110415° DEC=11.002242° J2000
+
+21:00:46 Sky Map GOTO: Sky point RA 3.141h Dec +11.00° — RA=47.110415° DEC=11.002242° J2000
+
+21:00:46 Sky Map GOTO: Sky point RA 3.141h Dec +11.00° — RA=47.110415° DEC=11.002242° J2000
+
+21:00:49 Mount target fields copied from Sky Map: Sky point RA 2.989h Dec +13.96° — RA=44.830899° DEC=13.964821° J2000
+
+21:01:10 ERROR: HTTP timeout
+
+21:01:12 ERROR: HTTP timeout
+
+21:01:13 ERROR: HTTP timeout
+
+21:01:14 ERROR: HTTP timeout
+
+21:01:14 ERROR: HTTP timeout
+
+21:01:15 ERROR: HTTP timeout
+
+21:01:16 ERROR: HTTP timeout
+
+21:01:17 Sky Map: unpark requested
+
+21:01:17 ERROR: HTTP timeout
+
+21:01:22 OAL event stream disconnected; commands still use HTTP
+
+21:01:39 OAL event stream disconnected; commands still use HTTP
+
+21:01:44 Live View stopped
+
+21:01:44 Live View stop requested
+
+21:01:44 Live View stop requested
+
+21:01:51 Connected to OAL event stream
+
+21:01:54 State refresh failed: HTTP timeout
+
+21:01:54 Live View stopped
+
+21:01:54 Live View stop requested
+
+21:02:11 Live View started: op-27d551df-c447-4fab-8cbb-83507a1a9556
+
+21:02:39 Live View stop requested
+
+21:02:44 Live View stopped
+
+21:02:51 Live View started: op-d037f6a5-1814-4791-9edb-af518066dd6c
+
+21:03:19 Live View stop requested
+
+21:03:21 Live View stopped
+
+21:03:39 Autofocus operation started: op-dcbfcf19-1f46-4cc1-8178-e8b17a49c3af — camera and focuser locked
+
+21:03:43 AF pos=6400 score=0.0798222 ±0.00992782 stars=100
+
+21:03:48 AF pos=6600 score=0.0734182 ±0.0044178 stars=100
+
+21:03:52 AF pos=6800 score=0.0722702 ±0.0159387 stars=100
+
+21:04:01 AF pos=7000 score=0.0732669 ±0.00443798 stars=100
+
+21:04:05 AF pos=7200 score=0.0591409 ±0.00964937 stars=100
+
+21:04:08 AF pos=7400 score=0.0876627 ±0.00674109 stars=100
+
+21:04:11 AF pos=7600 score=0.10445 ±0.0148183 stars=100
+
+21:04:17 AF pos=7800 score=0.0941812 ±0.0143751 stars=100
+
+21:04:21 AF pos=8000 score=0.0872407 ±0.0120026 stars=100
+
+21:04:27 AF pos=7400 score=0.0720906 ±0.00832721 stars=100
+
+21:04:30 AF pos=7440 score=0.0662357 ±0.00954488 stars=100
+
+21:04:33 AF pos=7480 score=0.062295 ±0.00127174 stars=100
+
+21:04:38 AF pos=7520 score=0.0576456 ±0.0183422 stars=100
+
+21:04:44 AF pos=7560 score=0.0772389 ±0.00849027 stars=100
+
+21:04:48 AF pos=7600 score=0.0757052 ±0.00351066 stars=100
+
+21:04:49 AF pos=7640 score=0.0630033 ±0.00348397 stars=100
+
+21:04:51 AF pos=7680 score=0.0808845 ±0.0125831 stars=100
+
+21:04:53 AF pos=7720 score=0.0546361 ±0.0106765 stars=100
+
+21:04:56 AF pos=7760 score=0.057818 ±0.00248956 stars=100
+
+21:04:59 AF pos=7800 score=0.0626386 ±0.0134478 stars=100
+
+21:05:01 AF OK best=7600 score=0.10445 — Autofocus completed
+
+21:09:07 Autofocus operation started: op-4c69a468-0712-442c-852c-5bc9cee98621 — camera and focuser locked
+
+21:09:18 AF pos=6800 score=0.322318 ±0.014889 stars=100
+
+21:09:26 AF pos=7000 score=0.292725 ±0.0131861 stars=100
+
+21:09:29 AF pos=7200 score=0.304745 ±0.00835942 stars=100
+
+21:09:35 AF pos=7400 score=0.265358 ±0.0070358 stars=100
+
+21:09:44 AF pos=7600 score=0.27603 ±0.00472936 stars=100
+
+21:09:51 AF pos=7800 score=0.299156 ±0.006435 stars=100
+
+21:09:59 AF pos=8000 score=0.263463 ±0.0169901 stars=100
+
+21:10:07 AF pos=8200 score=0.268884 ±0.00848417 stars=100
+
+21:10:17 AF pos=8400 score=0.287282 ±0.00746327 stars=100
+
+21:10:29 AF pos=6600 score=0.28658 ±0.00404348 stars=100
+
+21:10:32 AF pos=6640 score=0.268778 ±0.00748751 stars=100
+
+21:10:38 AF pos=6680 score=0.26417 ±0.0185174 stars=100
+
+21:10:43 AF pos=6720 score=0.274613 ±0.022712 stars=100
+
+21:10:49 AF pos=6760 score=0.280595 ±0.0136722 stars=100
+
+21:10:56 AF pos=6800 score=0.276398 ±0.00590182 stars=100
+
+21:11:01 AF pos=6840 score=0.253839 ±0.00710928 stars=100
+
+21:11:06 AF pos=6880 score=0.250222 ±0.00775471 stars=100
+
+21:11:11 AF pos=6920 score=0.269532 ±0.0185705 stars=100
+
+21:11:18 AF pos=6960 score=0.239915 ±0.0127568 stars=100
+
+21:11:25 AF pos=7000 score=0.243983 ±0.00302707 stars=100
+
+21:11:34 AF OK best=6800 score=0.322318 — Autofocus completed
+
+21:11:52 Live View started: op-97d35c97-d56c-4b36-95a7-6522820575ae
+
+21:11:52 Live View started: op-80e94376-2bcc-44ba-8b3e-3b0c02e2f91d
+
+21:11:52 Live View started: op-e759630a-7aec-483a-8987-c813f2a70062
+
+21:11:59 Live View stop requested
+
+21:12:02 Live View stopped
+
+21:12:57 Live View stop requested
+
+21:13:04 Live View stopped
+
+21:13:22 ERROR: Stop Live View before starting autofocus; both operations require the main-camera lock.
+
+21:13:30 Live View stop requested
+
+21:13:35 Live View stopped
+
+21:13:52 Autofocus operation started: op-bf3c8591-856b-4617-a6c8-55f25a22650b — camera and focuser locked
+
+21:14:03 AF pos=6000 score=25.6623 ±0.119507 stars=0
+
+21:14:11 AF pos=6200 score=26.3 ±0.134492 stars=0
+
+21:14:13 AF pos=6400 score=26.3197 ±0.0797705 stars=0
+
+21:14:20 AF pos=6600 score=26.2935 ±0.00119939 stars=0
+
+21:14:26 AF pos=6800 score=25.9941 ±0.15545 stars=0
+
+21:14:32 AF pos=7000 score=22.6885 ±0.093077 stars=0
+
+21:14:41 AF pos=7200 score=22.6873 ±0.012735 stars=0
+
+21:14:44 AF pos=7400 score=22.6906 ±0.014834 stars=0
+
+21:14:54 AF pos=7600 score=22.5878 ±0.0219752 stars=0
+
+21:15:07 AF pos=6200 score=22.6847 ±0.0322048 stars=0
+
+21:15:11 AF pos=6240 score=22.7122 ±0.0137399 stars=0
+
+21:15:19 AF pos=6280 score=22.6126 ±0.0247803 stars=0
+
+21:15:29 AF pos=6320 score=22.6105 ±0.0264717 stars=0
+
+21:15:37 AF pos=6360 score=22.681 ±0.0184573 stars=0
+
+21:15:39 AF pos=6400 score=22.6153 ±0.0442707 stars=0
+
+21:15:45 AF pos=6440 score=22.6944 ±0.0150578 stars=0
+
+21:15:55 AF pos=6480 score=22.7636 ±0.0315611 stars=0
+
+21:15:58 AF pos=6520 score=22.7971 ±0.0541073 stars=0
+
+21:16:03 AF pos=6560 score=22.781 ±0.00834787 stars=0
+
+21:16:10 AF pos=6600 score=22.8657 ±0.0301316 stars=0
+
+21:16:10 AF OK best=6400 score=26.3197 — Autofocus completed
+
+21:16:36 Live View started: op-832bae93-7a4c-4faa-9828-aa2e4fca979a
+
+21:17:00 Live View stop requested
+
+21:17:03 Live View stopped
+
+21:17:53 Exposure operation started: op-5fec6463-d442-4b76-ad83-450955363301 (1 s)
+
+21:17:59 Science/original file: C:/Users/shatokhinmyk/Pictures/OpenAstroLink/QHY/QHY_20260922_211754_257.fits
+
+21:18:00 Solve: FAIL RA=85.0812 DEC=-1.92611 matches=3
+
+21:18:02 Solve: FAIL RA=0 DEC=0 matches=0
+
+21:18:02 Candidate below match threshold
+
+21:18:02 Frame: qhy-QHY5III462C-f4deb64786dff90db-1790101074257671000
+
+21:18:02 Remote frame ready: qhy-QHY5III462C-f4deb64786dff90db-1790101074257671000
+
+21:18:37 Exposure operation started: op-ec5798f2-d74b-4f96-b1a6-64ba4e3a821e (1 s)
+
+21:18:39 Science/original file: C:/Users/shatokhinmyk/Pictures/OpenAstroLink/QHY/QHY_20260922_211838_218.fits
+
+21:18:40 Frame: qhy-QHY5III462C-f4deb64786dff90db-1790101118218513400
+
+21:18:40 Remote frame ready: qhy-QHY5III462C-f4deb64786dff90db-1790101118218513400
+
+21:19:06 State refresh failed: HTTP timeout
+
+21:19:06 Focuser move accepted: 6500
+
+21:19:13 Exposure operation started: op-8e282701-e3e4-4886-98b2-6bbd948c00e9 (1 s)
+
+21:19:19 Frame: qhy-QHY5III462C-f4deb64786dff90db-1790101154270129800
+
+21:19:19 Remote frame ready: qhy-QHY5III462C-f4deb64786dff90db-1790101154270129800
+
+21:19:19 Science/original file: C:/Users/shatokhinmyk/Pictures/OpenAstroLink/QHY/QHY_20260922_211914_270.fits
+
+21:20:37 Live View started: op-6c8592ab-66f4-4308-99ac-3847de3b4b28
+
+21:20:47 Live View stop requested
+
+21:20:51 Live View stopped
+
+21:21:03 ERROR: HTTP timeout
+
+21:21:06 AF pos=6500 score=585.663 ±0.62049 stars=0
+
+21:21:10 AF pos=6300 score=587.165 ±0.646862 stars=0
+
+21:21:16 AF pos=6700 score=581.11 ±0.897711 stars=0
+
+21:21:22 AF pos=6420 score=583.833 ±1.53908 stars=0
+
+21:21:27 AF pos=6460 score=582.742 ±2.11458 stars=0
+
+21:21:32 AF pos=6540 score=586.865 ±3.49696 stars=0
+
+21:21:35 AF pos=6580 score=590.769 ±0.680333 stars=0
+
+21:21:43 AF OK best=6500 score=585.663 — Scene autofocus: starting focus 6500 is already within the repeatable local maximum; no unnecessary move (AF exposure 0.75 s)
+
+21:22:27 Live View started: op-640355c8-b537-4f5e-af3b-9cd31d694b0f
+
+21:24:38 Manual slew stop warning: HTTP timeout
+
+21:24:38 ERROR: HTTP timeout
+
+21:24:42 Manual slew stop warning: HTTP timeout
+
+21:24:42 ERROR: HTTP timeout
+
+21:25:01 OAL event stream disconnected; commands still use HTTP
+
+21:25:08 ERROR: HTTP timeout
+
+21:25:22 OAL event stream disconnected; commands still use HTTP
+
+21:25:24 Connected to OAL event stream
+
+21:25:31 ERROR: HTTP timeout
+
+21:25:32 ERROR: HTTP timeout
+
+21:25:33 Manual slew stop warning: HTTP timeout
+
+21:25:33 ERROR: HTTP timeout
+
+21:25:54 ERROR: Axis 1 stop could not be confirmed: Direct SynScan Wi-Fi UDP timeout to 192.168.0.1:11880 for 3a 6a 31 0d
+
+21:26:07 ERROR: Axis 1 stop could not be confirmed: Direct SynScan Wi-Fi UDP timeout to 192.168.0.1:11880 for 3a 6a 31 0d
+
+21:26:19 ERROR: Axis 1 did not stop in time
+
+21:26:39 Mount connect failed: backend=synscan-wifi endpoint=auto — Direct SynScan Wi-Fi UDP timeout to 192.168.0.1:11880 for 3a 65 31 0d
+
+21:26:39 ERROR: Direct SynScan Wi-Fi UDP timeout to 192.168.0.1:11880 for 3a 65 31 0d
+
+21:26:53 Mount configured on node: synscan-wifi
+
+21:27:06 ERROR: Axis 1 stop could not be confirmed: Direct SynScan Wi-Fi UDP timeout to 192.168.0.1:11880 for 3a 6a 31 0d
+
+21:27:22 ERROR: HTTP timeout
+
+21:27:35 State refresh failed: HTTP timeout
+
+21:28:06 Connected to OAL binary video fallback
+
+21:28:18 Mount configured on node: synscan-wifi
+
+21:29:09 ERROR: Stop Live View before starting autofocus; both operations require the main-camera lock.
+
+21:29:18 Live View stop requested
+
+21:29:19 Live View stopped
+
+21:29:24 Autofocus operation started: op-ec917a74-cd6c-4d12-aea3-446d8da1e31f — camera and focuser locked
+
+21:29:33 AF pos=5700 score=0.246959 ±0.00674453 stars=100
+
+21:29:39 AF pos=5900 score=0.22282 ±0.0101809 stars=100
+
+21:29:44 AF pos=6100 score=0.233594 ±0.00704585 stars=100
+
+21:29:50 AF pos=6300 score=0.232682 ±0.0156584 stars=100
+
+21:29:55 AF pos=6500 score=0.26332 ±0.00572252 stars=100
+
+21:30:01 AF pos=6700 score=0.247841 ±0.00669064 stars=100
+
+21:30:06 AF pos=6900 score=0.254621 ±0.0140469 stars=100
+
+21:30:12 AF pos=7100 score=0.227571 ±0.000265994 stars=100
+
+21:30:18 AF pos=7300 score=0.225229 ±0.00741847 stars=100
+
+21:30:27 AF pos=6300 score=0.220349 ±0.0108955 stars=100
+
+21:30:32 AF pos=6340 score=0.209667 ±0.00974867 stars=100
+
+21:30:37 AF pos=6380 score=0.223325 ±0.00435347 stars=100
+
+21:30:41 AF pos=6420 score=0.233612 ±0.0102852 stars=100
+
+21:30:46 AF pos=6460 score=0.226853 ±0.0015123 stars=100
+
+21:30:51 AF pos=6500 score=0.225066 ±0.0115562 stars=100
+
+21:30:55 AF pos=6540 score=0.240717 ±0.00854089 stars=100
+
+21:31:00 AF pos=6580 score=0.220398 ±0.00219725 stars=100
+
+21:31:05 AF pos=6620 score=0.225233 ±0.00784979 stars=100
+
+21:31:09 AF pos=6660 score=0.220374 ±0.00531937 stars=100
+
+21:31:14 AF pos=6700 score=0.215995 ±0.0101831 stars=100
+
+21:31:16 AF OK best=6500 score=0.26332 — Autofocus completed
+
+21:31:44 Focuser move accepted: 6660
+
+21:31:53 Exposure operation started: op-6f3d6539-5931-4305-bfc4-6477f8778271 (1 s)
+
+21:31:55 Science/original file: C:/Users/shatokhinmyk/Pictures/OpenAstroLink/QHY/QHY_20260922_213154_390.fits
+
+21:31:55 Frame: qhy-QHY5III462C-f4deb64786dff90db-1790101914390127300
+
+21:31:55 Remote frame ready: qhy-QHY5III462C-f4deb64786dff90db-1790101914390127300
+
+21:31:59 Adaptive urban solve started: op-0b99a0dd-9eb6-496d-bcbc-6ed486dbbcfc — short frames, 2x2 bin, mount hint preferred
+
+21:32:09 Solve: FAIL RA=0 DEC=0 matches=0
+
+21:32:09 Frame: adaptive-solve-c02d6faf-f9f6-4e5c-8f1d-efb71526470a
+
+21:32:09 Remote frame ready: adaptive-solve-c02d6faf-f9f6-4e5c-8f1d-efb71526470a
+
+21:32:09 Adaptive solve failed: Fewer than four image stars
+
+21:32:23 Exposure operation started: op-22a121ce-919a-47a7-8477-447b0b4a6754 (1 s)
+
+21:32:25 Science/original file: C:/Users/shatokhinmyk/Pictures/OpenAstroLink/QHY/QHY_20260922_213224_368.fits
+
+21:32:25 Frame: qhy-QHY5III462C-f4deb64786dff90db-1790101944368538300
+
+21:32:25 Remote frame ready: qhy-QHY5III462C-f4deb64786dff90db-1790101944368538300
+
+21:32:25 Solve: FAIL RA=90.0322 DEC=-5.41214 matches=3
+
+21:32:26 Solve: FAIL RA=0 DEC=0 matches=0
+
+21:32:26 Candidate below match threshold
+
+21:32:30 Adaptive urban solve started: op-f7144a46-5c4a-42fa-9a82-cb577e38a992 — short frames, 2x2 bin, mount hint preferred
+
+21:32:39 Solve: FAIL RA=0 DEC=0 matches=0
+
+21:32:40 Frame: adaptive-solve-4257a8e2-a293-4daf-b1dc-d2481d717874
+
+21:32:40 Remote frame ready: adaptive-solve-4257a8e2-a293-4daf-b1dc-d2481d717874
+
+21:32:40 Adaptive solve failed: Fewer than four image stars
+
+21:33:11 Exposure operation started: op-eeef10b3-20ea-49ae-8294-6a52f9680c59 (1 s)
+
+21:33:13 Science/original file: C:/Users/shatokhinmyk/Pictures/OpenAstroLink/QHY/QHY_20260922_213312_601.fits
+
+21:33:14 Frame: qhy-QHY5III462C-f4deb64786dff90db-1790101992601063400
+
+21:33:14 Remote frame ready: qhy-QHY5III462C-f4deb64786dff90db-1790101992601063400
+
+21:33:19 Exposure operation started: op-27c473e0-073c-44d3-a5c9-cc339eeae886 (1 s)
+
+21:33:21 Science/original file: C:/Users/shatokhinmyk/Pictures/OpenAstroLink/QHY/QHY_20260922_213320_891.fits
+
+21:33:21 Frame: qhy-QHY5III462C-f4deb64786dff90db-1790102000891136300
+
+21:33:21 Remote frame ready: qhy-QHY5III462C-f4deb64786dff90db-1790102000891136300
+
+21:33:22 Solve: FAIL RA=0 DEC=0 matches=0
+
+21:33:22 Solve: FAIL RA=0 DEC=0 matches=0
+
+21:33:22 No catalog pattern matched
+
+21:33:25 Exposure operation started: op-caa89fc5-5360-4d4b-9f98-a39f6cf19622 (1 s)
+
+21:33:27 Science/original file: C:/Users/shatokhinmyk/Pictures/OpenAstroLink/QHY/QHY_20260922_213326_594.fits
+
+21:33:27 Frame: qhy-QHY5III462C-f4deb64786dff90db-1790102006594569600
+
+21:33:27 Remote frame ready: qhy-QHY5III462C-f4deb64786dff90db-1790102006594569600
+
+21:33:28 Solve: FAIL RA=78.6272 DEC=3.15925 matches=3
+
+21:33:28 Solve: FAIL RA=0 DEC=0 matches=0
+
+21:33:28 Candidate below match threshold
+
+21:33:34 Mount target fields copied from Sky Map: Hamal — RA=31.793400° DEC=23.462400° J2000
+
+21:33:45 Sky Map GOTO: Hamal — RA=31.793400° DEC=23.462400° J2000
+
+21:34:25 Exposure operation started: op-e41a7e8b-9260-4e6e-ba99-014efb3ba6d7 (1 s)
+
+21:34:27 Science/original file: C:/Users/shatokhinmyk/Pictures/OpenAstroLink/QHY/QHY_20260922_213426_537.fits
+
+21:34:27 Frame: qhy-QHY5III462C-f4deb64786dff90db-1790102066537922700
+
+21:34:27 Remote frame ready: qhy-QHY5III462C-f4deb64786dff90db-1790102066537922700
+
+21:34:37 Adaptive urban solve started: op-5308ee95-3255-4dbd-8334-604532dd4650 — short frames, 2x2 bin, mount hint preferred
+
+21:34:47 Solve: FAIL RA=0 DEC=0 matches=0
+
+21:34:48 Frame: adaptive-solve-84accf21-8b71-4d36-b5cf-90fc95f5bc64
+
+21:34:48 Remote frame ready: adaptive-solve-84accf21-8b71-4d36-b5cf-90fc95f5bc64
+
+21:34:48 Adaptive solve failed: Fewer than four image stars
+
+21:34:53 Exposure operation started: op-0d7e5450-9f1c-4bc0-b522-3594bb212480 (1 s)
+
+21:34:55 Science/original file: C:/Users/shatokhinmyk/Pictures/OpenAstroLink/QHY/QHY_20260922_213454_801.fits
+
+21:34:56 Frame: qhy-QHY5III462C-f4deb64786dff90db-1790102094801370300
+
+21:34:56 Remote frame ready: qhy-QHY5III462C-f4deb64786dff90db-1790102094801370300
+
+21:34:57 Solve: FAIL RA=85.0813 DEC=-1.92619 matches=3
+
+21:34:57 Solve: FAIL RA=0 DEC=0 matches=0
+
+21:34:57 Candidate below match threshold
+
+21:35:05 Exposure operation started: op-eabe4abe-a229-4830-806e-5e5ebd17c097 (1 s)
+
+21:35:07 Science/original file: C:/Users/shatokhinmyk/Pictures/OpenAstroLink/QHY/QHY_20260922_213507_092.fits
+
+21:35:07 Frame: qhy-QHY5III462C-f4deb64786dff90db-1790102107092227000
+
+21:35:07 Remote frame ready: qhy-QHY5III462C-f4deb64786dff90db-1790102107092227000
+
+21:35:08 Solve: FAIL RA=84.0022 DEC=-1.02289 matches=3
+
+21:35:08 Solve: FAIL RA=0 DEC=0 matches=0
+
+21:35:08 Candidate below match threshold
+
+21:35:11 Exposure operation started: op-34940904-0684-4557-84db-559b00d77cc0 (1 s)
+
+21:35:14 Histogram auto exposure unlocked after a persistent scene/illumination change
+
+21:35:14 Frame: qhy-QHY5III462C-f4deb64786dff90db-1790102112766578300
+
+21:35:14 Remote frame ready: qhy-QHY5III462C-f4deb64786dff90db-1790102112766578300
+
+21:35:14 Science/original file: C:/Users/shatokhinmyk/Pictures/OpenAstroLink/QHY/QHY_20260922_213512_766.fits
+
+21:35:14 Solve: FAIL RA=0 DEC=0 matches=0
+
+21:35:14 Solve: FAIL RA=0 DEC=0 matches=0
+
+21:35:14 No catalog pattern matched
+
+21:35:18 Exposure operation started: op-f1f47355-d104-4055-830b-a2be9eb56a10 (1 s)
+
+21:35:20 Science/original file: C:/Users/shatokhinmyk/Pictures/OpenAstroLink/QHY/QHY_20260922_213519_545.fits
+
+21:35:20 Frame: qhy-QHY5III462C-f4deb64786dff90db-1790102119545980900
+
+21:35:20 Remote frame ready: qhy-QHY5III462C-f4deb64786dff90db-1790102119545980900
+
+21:35:21 Solve: FAIL RA=78.628 DEC=3.15864 matches=3
+
+21:35:21 Solve: FAIL RA=0 DEC=0 matches=0
+
+21:35:21 Candidate below match threshold
+
+21:35:35 Sky Map: park requested

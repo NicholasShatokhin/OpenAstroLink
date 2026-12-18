@@ -190,7 +190,8 @@ bool NativeOalCamera::nextNativeLiveFrame(CameraFrame &frame,int timeoutMs,QStri
     ExposureRequest r;r.exposureSec=liveRequest_.exposureSec;r.gain=liveRequest_.gain;r.offset=liveRequest_.offset;r.binX=liveRequest_.binX;r.binY=liveRequest_.binY;r.roi=liveRequest_.roi;r.saveRaw=false;
     return decodeNativeCameraFrame(loader_,driverId_,deviceId_,data,r,sensorSizeCache_,frame,false,error);
 }
-bool NativeOalCamera::stopNativeLive(QString *error){return invokeOk("camera.liveStop",{},nullptr,error);}
+bool NativeOalCamera::stopNativeLive(QString *error){return invokeOk("camera.liveStop",{{"waitForCleanup",1}},nullptr,error);}
+bool NativeOalCamera::requestNativeLiveStop(QString *error){return invokeOk("camera.liveStop",{{"waitForCleanup",0}},nullptr,error);}
 
 bool NativeOalCamera::canAbortExposure() const {
     const auto c = capabilities(nullptr).value("camera").toObject().value("exposure").toObject();

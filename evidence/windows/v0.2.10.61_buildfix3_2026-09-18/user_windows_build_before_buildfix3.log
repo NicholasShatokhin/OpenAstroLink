@@ -1,0 +1,101 @@
+C:\workspace\astro\oal>cmake --preset my-windows-observatory
+Preset CMake variables:
+
+  CANON_EDSDK_INCLUDE_DIR="C:/SDK/EDSDK/Windows/EDSDK/Header"
+  CANON_EDSDK_LIBRARY="C:/SDK/EDSDK/Windows/EDSDK_64/Library/EDSDK.lib"
+  CANON_EDSDK_RUNTIME_DIR="C:/SDK/EDSDK/Windows/EDSDK_64/Dll"
+  CMAKE_BUILD_TYPE="Release"
+  CMAKE_CXX_COMPILER="cl.exe"
+  CMAKE_PREFIX_PATH="C:/Qt/6.10.0/msvc2022_64"
+  OAS_BUILD_EXAMPLE_DRIVER="ON"
+  OAS_BUILD_GUI="ON"
+  OAS_BUILD_HARDWARE_PROBE="ON"
+  OAS_BUILD_NATIVE_REFERENCE_DRIVERS="ON"
+  OAS_BUILD_NODE="ON"
+  OAS_CANON_TRANSPORT="EDSDK"
+  OAS_ENABLE_GPHOTO2="OFF"
+  OAS_ENABLE_INDI="OFF"
+  OAS_ENABLE_NATIVE_CANON="ON"
+  OAS_ENABLE_NATIVE_GEMINI="ON"
+  OAS_ENABLE_NATIVE_SKYWATCHER="ON"
+  OAS_ENABLE_NATIVE_ZWO_ASI="ON"
+  OAS_ENABLE_NATIVE_ZWO_EAF="ON"
+  OAS_ENABLE_QHY="ON"
+  OAS_ENABLE_WEBRTC="ON"
+  OAS_REQUIRE_MSVC="ON"
+  OAS_REQUIRE_WEBRTC="ON"
+  OAS_VENDOR_SDK_ROOT="C:\Users\shatokhinmyk\AppData\Local/OpenAstroLink/sdk/native/windows-x64"
+  OpenCV_DIR="C:/opencv/opencv/build/x64/vc16/lib"
+  QHYCCD_INCLUDE_DIR="C:/Program Files/QHYCCD/AllInOne/sdk/include"
+  QHYCCD_LIBRARY="C:/Program Files/QHYCCD/AllInOne/sdk/x64/qhyccd.lib"
+  QHYCCD_ROOT="C:\Users\shatokhinmyk\AppData\Local/OpenAstroLink/sdk/native/windows-x64/qhy"
+  QHYCCD_RUNTIME_DIR="C:/Program Files/QHYCCD/AllInOne/sdk/x64"
+  ZWO_ASI_INCLUDE_DIR="C:/SDK/ZWO/ASI SDK/include"
+  ZWO_ASI_LIBRARY="C:/SDK/ZWO/ASI SDK/lib/x64/ASICamera2.lib"
+  ZWO_ASI_RUNTIME_DIR="C:/SDK/ZWO/ASI SDK/lib/x64"
+  ZWO_EAF_INCLUDE_DIR="C:/SDK/ZWO/EAF/include"
+  ZWO_EAF_LIBRARY="C:/SDK/ZWO/EAF/lib/Windows/x64/Release/EAF_focuser.lib"
+  ZWO_EAF_RUNTIME_DIR="C:/SDK/ZWO/EAF/lib/Windows/x64/Release"
+
+-- OAL build target: host=Windows/AMD64; target=Windows/AMD64; cross=FALSE
+-- OAL native dependency record: C:/workspace/astro/oal/.oal/native-deps-windows-x64.json
+-- OAL native WebRTC package: C:/Users/shatokhinmyk/AppData/Local/OpenAstroLink/vcpkg/installed/x64-windows/share/libdatachannel
+-- OAL native Qt prefix: C:/Users/shatokhinmyk/AppData/Local/OpenAstroLink/qt/6.10.0/msvc2022_64
+-- OAL Qt6 package: C:/Users/shatokhinmyk/AppData/Local/OpenAstroLink/qt/6.10.0/msvc2022_64/lib/cmake/Qt6
+-- OAL native vendor SDK root: C:/Users/shatokhinmyk/AppData/Local/OpenAstroLink/sdk/native/windows-x64
+-- Performing Test HAVE_STDATOMIC
+-- Performing Test HAVE_STDATOMIC - Success
+-- Could NOT find WrapVulkanHeaders (missing: Vulkan_INCLUDE_DIR)
+-- Found OpenCV: C:/opencv/opencv/build (found suitable version "4.14.0", minimum required is "4") found components: core imgproc imgcodecs videoio calib3d
+-- OAL WebRTC preview transport: enabled (LibDataChannel::LibDataChannel)
+-- WebRTC/libdatachannel: staged 5 runtime DLL(s) from C:/Users/shatokhinmyk/AppData/Local/OpenAstroLink/vcpkg/installed/x64-windows/bin; skipped 0 Microsoft CRT/UCRT DLL(s)
+-- QHYCCD: staged 1 same-architecture vendor DLL(s); skipped 0 Microsoft CRT/UCRT DLL(s), 0 wrong/invalid architecture DLL(s)
+-- ZWO ASI: staged 1 same-architecture vendor DLL(s); skipped 0 Microsoft CRT/UCRT DLL(s), 0 wrong/invalid architecture DLL(s)
+-- ZWO EAF: staged 1 same-architecture vendor DLL(s); skipped 0 Microsoft CRT/UCRT DLL(s), 0 wrong/invalid architecture DLL(s)
+-- Canon EDSDK: verified import-library/runtime pair: C:/SDK/EDSDK/Windows/EDSDK_64/Dll (AMD64)
+-- Canon EDSDK: staged 2 same-architecture vendor DLL(s); skipped 0 Microsoft CRT/UCRT DLL(s), 0 wrong/invalid architecture DLL(s)
+-- Configuring done (2.9s)
+-- Generating done (0.7s)
+-- Build files have been written to: C:/workspace/astro/oal/build/windows-observatory-vs2022
+
+C:\workspace\astro\oal>cmake --build --preset my-windows-observatory --parallel
+[0/2] Re-checking globbed directories...
+[35/95] Building CXX object CMakeFiles\oas_core.dir\oas_core_autogen\mocs_compilation.cpp.obj
+FAILED: CMakeFiles/oas_core.dir/oas_core_autogen/mocs_compilation.cpp.obj
+C:\PROGRA~1\MIB055~1\18\COMMUN~1\VC\Tools\MSVC\1451~1.362\bin\Hostx64\x64\cl.exe  /nologo /TP -DOAS_HAVE_ASCOM_CLASSIC -DOAS_HAVE_POSITIONING -DOAS_HAVE_WEBRTC=1 -DOAS_VERSION=\"0.2.10.61\" -DQT_CONCURRENT_LIB -DQT_CORE_LIB -DQT_GUI_LIB -DQT_HTTPSERVER_LIB -DQT_NETWORK_LIB -DQT_NO_DEBUG -DQT_POSITIONING_LIB -DQT_SERIALPORT_LIB -DQT_WEBSOCKETS_LIB -DRTC_ENABLE_MEDIA=0 -DRTC_ENABLE_WEBSOCKET=1 -DUNICODE -DWIN32 -DWIN64 -D_ENABLE_EXTENDED_ALIGNED_STORAGE -D_UNICODE -D_WIN64 -IC:\workspace\astro\oal\build\windows-observatory-vs2022\oas_core_autogen\include -IC:\workspace\astro\oal\src -IC:\workspace\astro\oal\include -IC:\workspace\astro\oal\drivers\skywatcher -external:IC:\opencv\opencv\build\include -external:IC:\Users\shatokhinmyk\AppData\Local\OpenAstroLink\qt\6.10.0\msvc2022_64\include\QtCore -external:IC:\Users\shatokhinmyk\AppData\Local\OpenAstroLink\qt\6.10.0\msvc2022_64\include -external:IC:\Users\shatokhinmyk\AppData\Local\OpenAstroLink\qt\6.10.0\msvc2022_64\mkspecs\win32-msvc -external:IC:\Users\shatokhinmyk\AppData\Local\OpenAstroLink\qt\6.10.0\msvc2022_64\include\QtGui -external:IC:\Users\shatokhinmyk\AppData\Local\OpenAstroLink\qt\6.10.0\msvc2022_64\include\QtNetwork -external:IC:\Users\shatokhinmyk\AppData\Local\OpenAstroLink\qt\6.10.0\msvc2022_64\include\QtSerialPort -external:IC:\Users\shatokhinmyk\AppData\Local\OpenAstroLink\qt\6.10.0\msvc2022_64\include\QtWebSockets -external:IC:\Users\shatokhinmyk\AppData\Local\OpenAstroLink\qt\6.10.0\msvc2022_64\include\QtHttpServer -external:IC:\Users\shatokhinmyk\AppData\Local\OpenAstroLink\qt\6.10.0\msvc2022_64\include\QtConcurrent -external:IC:\Users\shatokhinmyk\AppData\Local\OpenAstroLink\vcpkg\installed\x64-windows\include -external:IC:\Users\shatokhinmyk\AppData\Local\OpenAstroLink\qt\6.10.0\msvc2022_64\include\QtPositioning -external:W0 /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++20 -MD -Zc:__cplusplus -permissive- -utf-8 /showIncludes /FoCMakeFiles\oas_core.dir\oas_core_autogen\mocs_compilation.cpp.obj /FdCMakeFiles\oas_core.dir\oas_core.pdb /FS -c C:\workspace\astro\oal\build\windows-observatory-vs2022\oas_core_autogen\mocs_compilation.cpp
+C:\workspace\astro\oal\build\windows-observatory-vs2022\oas_core_autogen\PRMOGMWJPH\../../../../src/core/application_controller.h(217): error C2065: 'HorizontalCoord': undeclared identifier
+C:\workspace\astro\oal\build\windows-observatory-vs2022\oas_core_autogen\PRMOGMWJPH\../../../../src/core/application_controller.h(217): error C2923: 'std::optional': 'HorizontalCoord' is not a valid template type argument for parameter '_Ty'
+C:\workspace\astro\oal\build\windows-observatory-vs2022\oas_core_autogen\PRMOGMWJPH\../../../../src/core/application_controller.h(217): note: see declaration of 'HorizontalCoord'
+C:\workspace\astro\oal\build\windows-observatory-vs2022\oas_core_autogen\PRMOGMWJPH\../../../../src/core/application_controller.h(217): error C2955: 'std::optional': use of class template requires template argument list
+C:\Program Files\Microsoft Visual Studio\18\Community\VC\Tools\MSVC\14.51.36231\include\optional(262): note: see declaration of 'std::optional'
+[41/95] Building CXX object CMakeFiles\oas_core.dir\src\core\application_controller.cpp.obj
+FAILED: CMakeFiles/oas_core.dir/src/core/application_controller.cpp.obj
+C:\PROGRA~1\MIB055~1\18\COMMUN~1\VC\Tools\MSVC\1451~1.362\bin\Hostx64\x64\cl.exe  /nologo /TP -DOAS_HAVE_ASCOM_CLASSIC -DOAS_HAVE_POSITIONING -DOAS_HAVE_WEBRTC=1 -DOAS_VERSION=\"0.2.10.61\" -DQT_CONCURRENT_LIB -DQT_CORE_LIB -DQT_GUI_LIB -DQT_HTTPSERVER_LIB -DQT_NETWORK_LIB -DQT_NO_DEBUG -DQT_POSITIONING_LIB -DQT_SERIALPORT_LIB -DQT_WEBSOCKETS_LIB -DRTC_ENABLE_MEDIA=0 -DRTC_ENABLE_WEBSOCKET=1 -DUNICODE -DWIN32 -DWIN64 -D_ENABLE_EXTENDED_ALIGNED_STORAGE -D_UNICODE -D_WIN64 -IC:\workspace\astro\oal\build\windows-observatory-vs2022\oas_core_autogen\include -IC:\workspace\astro\oal\src -IC:\workspace\astro\oal\include -IC:\workspace\astro\oal\drivers\skywatcher -external:IC:\opencv\opencv\build\include -external:IC:\Users\shatokhinmyk\AppData\Local\OpenAstroLink\qt\6.10.0\msvc2022_64\include\QtCore -external:IC:\Users\shatokhinmyk\AppData\Local\OpenAstroLink\qt\6.10.0\msvc2022_64\include -external:IC:\Users\shatokhinmyk\AppData\Local\OpenAstroLink\qt\6.10.0\msvc2022_64\mkspecs\win32-msvc -external:IC:\Users\shatokhinmyk\AppData\Local\OpenAstroLink\qt\6.10.0\msvc2022_64\include\QtGui -external:IC:\Users\shatokhinmyk\AppData\Local\OpenAstroLink\qt\6.10.0\msvc2022_64\include\QtNetwork -external:IC:\Users\shatokhinmyk\AppData\Local\OpenAstroLink\qt\6.10.0\msvc2022_64\include\QtSerialPort -external:IC:\Users\shatokhinmyk\AppData\Local\OpenAstroLink\qt\6.10.0\msvc2022_64\include\QtWebSockets -external:IC:\Users\shatokhinmyk\AppData\Local\OpenAstroLink\qt\6.10.0\msvc2022_64\include\QtHttpServer -external:IC:\Users\shatokhinmyk\AppData\Local\OpenAstroLink\qt\6.10.0\msvc2022_64\include\QtConcurrent -external:IC:\Users\shatokhinmyk\AppData\Local\OpenAstroLink\vcpkg\installed\x64-windows\include -external:IC:\Users\shatokhinmyk\AppData\Local\OpenAstroLink\qt\6.10.0\msvc2022_64\include\QtPositioning -external:W0 /DWIN32 /D_WINDOWS /EHsc /O2 /Ob2 /DNDEBUG -std:c++20 -MD -Zc:__cplusplus -permissive- -utf-8 /showIncludes /FoCMakeFiles\oas_core.dir\src\core\application_controller.cpp.obj /FdCMakeFiles\oas_core.dir\oas_core.pdb /FS -c C:\workspace\astro\oal\src\core\application_controller.cpp
+C:\workspace\astro\oal\src\core/application_controller.h(217): error C2065: 'HorizontalCoord': undeclared identifier
+C:\workspace\astro\oal\src\core/application_controller.h(217): error C2923: 'std::optional': 'HorizontalCoord' is not a valid template type argument for parameter '_Ty'
+C:\workspace\astro\oal\src\core/application_controller.h(217): note: see declaration of 'HorizontalCoord'
+C:\workspace\astro\oal\src\core/application_controller.h(217): error C2955: 'std::optional': use of class template requires template argument list
+C:\Program Files\Microsoft Visual Studio\18\Community\VC\Tools\MSVC\14.51.36231\include\optional(262): note: see declaration of 'std::optional'
+C:\workspace\astro\oal\src\core\application_controller.cpp(325): error C2512: 'std::optional': no appropriate default constructor available
+C:\Program Files\Microsoft Visual Studio\18\Community\VC\Tools\MSVC\14.51.36231\include\optional(262): note: see declaration of 'std::optional'
+C:\workspace\astro\oal\src\core\application_controller.cpp(1348): error C2678: binary '=': no operator found which takes a left-hand operand of type 'std::optional' (or there is no acceptable conversion)
+C:\Program Files\Microsoft Visual Studio\18\Community\VC\Tools\MSVC\14.51.36231\include\optional(335): note: could be 'std::optional<_Ty> &std::optional<_Ty>::operator =(std::nullopt_t) noexcept'
+C:\workspace\astro\oal\src\core\application_controller.cpp(1348): note: 'std::optional<_Ty> &std::optional<_Ty>::operator =(std::nullopt_t) noexcept': cannot convert 'this' pointer from 'std::optional' to 'std::optional<_Ty> &'
+C:\workspace\astro\oal\src\core\application_controller.cpp(1348): note: Reason: cannot convert from 'std::optional' to 'std::optional<_Ty>'
+C:\workspace\astro\oal\src\core\application_controller.cpp(1348): note: Conversion requires a second user-defined-conversion operator or constructor
+C:\Program Files\Microsoft Visual Studio\18\Community\VC\Tools\MSVC\14.51.36231\include\optional(374): note: or       'std::optional<_Ty> &std::optional<_Ty>::operator =(std::optional<_Ty2> &&) noexcept(<expr>)'
+C:\workspace\astro\oal\src\core\application_controller.cpp(1348): note: 'std::optional<_Ty> &std::optional<_Ty>::operator =(std::optional<_Ty2> &&) noexcept(<expr>)': could not deduce template argument for 'std::optional<_Ty2> &&' from 'const oas::HorizontalCoord'
+C:\Program Files\Microsoft Visual Studio\18\Community\VC\Tools\MSVC\14.51.36231\include\optional(360): note: or       'std::optional<_Ty> &std::optional<_Ty>::operator =(const std::optional<_Ty2> &) noexcept(<expr>)'
+C:\workspace\astro\oal\src\core\application_controller.cpp(1348): note: 'std::optional<_Ty> &std::optional<_Ty>::operator =(const std::optional<_Ty2> &) noexcept(<expr>)': could not deduce template argument for 'const std::optional<_Ty2> &' from 'const oas::HorizontalCoord'
+C:\Program Files\Microsoft Visual Studio\18\Community\VC\Tools\MSVC\14.51.36231\include\optional(345): note: or       'std::optional<_Ty> &std::optional<_Ty>::operator =(_Ty2 &&) noexcept(<expr>)'
+C:\workspace\astro\oal\src\core\application_controller.cpp(1348): note: 'std::optional<_Ty> &std::optional<_Ty>::operator =(_Ty2 &&) noexcept(<expr>)': could not deduce template argument for '__formal'
+C:\workspace\astro\oal\src\core\application_controller.cpp(1348): note: while trying to match the argument list '(std::optional, const oas::HorizontalCoord)'
+C:\workspace\astro\oal\src\core\application_controller.cpp(1348): error C2582: 'operator =' function is unavailable in 'std::optional'
+C:\workspace\astro\oal\src\core\application_controller.cpp(1348): fatal error C1907: unable to recover from previous error(s); stopping compilation
+INTERNAL COMPILER ERROR in 'C:\PROGRA~1\MIB055~1\18\COMMUN~1\VC\Tools\MSVC\1451~1.362\bin\Hostx64\x64\cl.exe'
+    Please choose the Technical Support command on the Visual C++
+    Help menu, or open the Technical Support help file for more information
+[48/95] Building CXX object CMakeFiles\oas_core.dir\src\backends\oal_client_devices.cpp.obj
+ninja: build stopped: subcommand failed.
+
+C:\workspace\astro\oal>

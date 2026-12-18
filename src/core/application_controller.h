@@ -95,6 +95,7 @@ public:
     bool setCurrentMountAsPark(QString *error=nullptr) override;
     bool pulseGuide(GuideDirection direction,int durationMs,QString *error=nullptr) override;
     bool manualMountSlew(int axis1Direction,int axis2Direction,int rateLevel,QString *error=nullptr) override;
+    bool nudgeMountAxes(int axis1Direction,int axis2Direction,int rateLevel,int durationMs,QString *error=nullptr) override;
 
     GuidingStatus startGuiding() override;
     GuidingStatus stopGuiding() override;
@@ -194,6 +195,7 @@ private:
     std::shared_ptr<ICamera> camera_;
     std::shared_ptr<ICamera> guideCamera_;
     std::shared_ptr<IMount> mount_;
+    quint64 mountNudgeGeneration_{0};
     std::shared_ptr<IFocuser> focuser_;
     std::shared_ptr<StarCatalog> catalog_;
     std::shared_ptr<IPlateSolver> solver_;

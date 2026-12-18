@@ -4,6 +4,7 @@ class QTimer;
 #include "gui/theme_manager.h"
 #include <QMainWindow>
 #include <QHash>
+#include <QPointF>
 
 class QComboBox; class QLineEdit; class QDoubleSpinBox; class QSpinBox; class QLabel; class QTextEdit; class QListWidget; class QGraphicsScene; class QGraphicsView; class QCheckBox; class QPushButton; class QTabWidget; class QDateTimeEdit; class QSplitter; class QDockWidget; class QToolBar; class QAction; class QCloseEvent;
 
@@ -19,10 +20,12 @@ private:
     void applyTheme(UiTheme theme,bool persist=true); void refreshThemeDependentViews(); QImage displayPreviewImage(const QImage &image,bool debayered) const; QColor themeColor(const QColor &dayColor) const;
     void refreshMountStatus(); void refreshFocuserStatus(); void synchronizeMountCoordinatesFrom(const QString &system); void setAutofocusBusy(bool busy); void setCaptureBusy(bool busy); void setAdaptiveSolveBusy(bool busy); void setLiveViewBusy(bool busy);
     void updateMountStatusFromState(const QJsonObject &state); void updateFocuserStatusFromState(const QJsonObject &state); void updateDeviceStatusFromState(const QJsonObject &state); void updateOperation(const QJsonObject &operation); void updateSkyMapFromState(const QJsonObject &state); void refreshSkyMapContext(); void updateSkySelectionText();
+    void presentPendingLiveFrame(); void toggleProjectorMode(); void updateProjectorFrame(const QImage &image,const QJsonObject &stats);
+    void beginImageLockCalibration(); void advanceImageLockCalibration(); void maybeCorrectImageLock(const QPointF &brightCenter,bool valid);
     QWidget *makeScrollableContext(QWidget *content); void applyCompactLayout(bool enabled,bool persist=true); void setWorkspaceOnly(bool enabled,bool persist=true); void selectWorkspace(int index,bool persist=true); void selectContext(int index,bool persist=true); void restoreDesktopLayout(); void persistDesktopLayout();
     ObservatoryController *c_{};
     QSplitter *desktopSplitter_{}; QWidget *navigationPanel_{}; QWidget *contextPanel_{}; QListWidget *navigationList_{}; QLabel *contextTitle_{}; QDockWidget *logDock_{}; QToolBar *workspaceToolbar_{}; QAction *toggleNavigationAction_{}; QAction *toggleContextAction_{}; QAction *toggleLogAction_{}; QAction *compactLayoutAction_{}; QAction *workspaceOnlyAction_{}; QAction *workspaceImagingAction_{}; QAction *workspaceDualAction_{}; QAction *workspaceSkyAction_{}; bool compactLayout_{false}; bool workspaceOnly_{false}; bool preWorkspaceNavVisible_{true}; bool preWorkspaceContextVisible_{true}; bool preWorkspaceLogVisible_{true};
-    QLabel *rawImage_{}; QLabel *astroImage_{}; QGraphicsScene *starScene_{}; QGraphicsView *starMapView_{}; QTextEdit *log_{}; QTabWidget *leftTabs_{}; SkyMapWidget *skyMap_{}; QLineEdit *skySearch_{}; QLabel *skySelection_{}; QLabel *skyFrameInfo_{}; QCheckBox *skyLabels_{}; QCheckBox *skyDsos_{}; QCheckBox *skyConstellations_{}; QCheckBox *skyShowSolvedFrame_{}; QCheckBox *skyShowMainFrame_{}; QCheckBox *skyShowGuideFrame_{}; QCheckBox *skyFrameLabels_{}; QCheckBox *skyPlannerGrid_{}; QDoubleSpinBox *skyMainRotation_{}; QDoubleSpinBox *skyGuideRotation_{}; QComboBox *skyStellariumFrameSource_{}; QLineEdit *stellariumRemoteUrl_{}; QTimer *skyMapTimer_{};
+    QLabel *rawImage_{}; QLabel *astroImage_{}; QGraphicsScene *starScene_{}; QGraphicsView *starMapView_{}; QTextEdit *log_{}; QTabWidget *leftTabs_{}; SkyMapWidget *skyMap_{}; QLineEdit *skySearch_{}; QLabel *skySelection_{}; QLabel *skyFrameInfo_{}; QCheckBox *skyLabels_{}; QCheckBox *skyDsos_{}; QCheckBox *skyConstellations_{}; QCheckBox *skySkyViewOrientation_{}; QCheckBox *skyShowSolvedFrame_{}; QCheckBox *skyShowMainFrame_{}; QCheckBox *skyShowGuideFrame_{}; QCheckBox *skyFrameLabels_{}; QCheckBox *skyPlannerGrid_{}; QDoubleSpinBox *skyMainRotation_{}; QDoubleSpinBox *skyGuideRotation_{}; QComboBox *skyStellariumFrameSource_{}; QLineEdit *stellariumRemoteUrl_{}; QTimer *skyMapTimer_{};
     QImage lastImage_;
     QComboBox *cameraBackend_{}; QLineEdit *cameraEndpoint_{}; QLabel *cameraDeviceStatus_{};
     QComboBox *guideCameraBackend_{}; QLineEdit *guideCameraEndpoint_{}; QLabel *guideCameraDeviceStatus_{};
@@ -31,9 +34,13 @@ private:
     QComboBox *nativeSerialDriver_{}; QComboBox *nativeSerialPort_{};
     QDoubleSpinBox *liveExposure_{}; QSpinBox *liveGain_{}; QSpinBox *liveOffset_{}; QSpinBox *liveBin_{}; QComboBox *liveBits_{}; QDoubleSpinBox *liveCaptureFps_{}; QDoubleSpinBox *livePreviewFps_{}; QSpinBox *livePreviewWidth_{};
     QCheckBox *liveAutoStretch_{}; QCheckBox *liveCrosshair_{}; QCheckBox *liveHighlight_{}; QCheckBox *liveDebayer_{}; QCheckBox *liveRedMonoPreview_{}; QCheckBox *liveMilDot_{}; QCheckBox *liveAngularGrid_{}; QCheckBox *liveRecordSer_{}; QComboBox *liveBayerPattern_{}; QLineEdit *liveSerPath_{}; QLabel *liveTargetStatus_{}; QLabel *finderWizardText_{};
+    QComboBox *projectorScreen_{}; QPushButton *projectorButton_{}; QLabel *livePresentationStats_{}; QLabel *liveSerStatus_{}; QPushButton *openSerFolderButton_{};
+    QCheckBox *imageLockEnable_{}; QPushButton *imageLockCalibrate_{}; QLabel *imageLockStatus_{}; QSpinBox *imageLockThreshold_{}; QSpinBox *imageLockPulseMs_{}; QDoubleSpinBox *imageLockGain_{};
     QPushButton *liveViewButton_{}; QPushButton *guideLiveViewButton_{}; QPushButton *dualLiveButton_{}; QPushButton *sceneAutofocusButton_{}; QPushButton *finderWizardButton_{}; QPushButton *finderWizardNextButton_{};
     QDoubleSpinBox *guideLiveExposure_{}; QSpinBox *guideLiveGain_{}; QSpinBox *guideLiveBin_{}; QComboBox *guideLiveBits_{}; QDoubleSpinBox *guideLiveCaptureFps_{}; QDoubleSpinBox *guideLivePreviewFps_{}; QSpinBox *guideLivePreviewWidth_{};
     QLabel *dualMainImage_{}; QLabel *dualGuideImage_{}; QLabel *dualLiveStats_{}; QJsonObject lastMainLiveStats_{}; QJsonObject lastGuideLiveStats_{};
+    QWidget *projectorWindow_{}; QLabel *projectorImage_{}; QLabel *projectorHud_{}; QTimer *livePresenterTimer_{}; QImage pendingMainLiveImage_{}; QJsonObject pendingMainLiveStats_{}; quint64 pendingMainLiveSerial_{0}; quint64 presentedMainLiveSerial_{0}; qint64 livePresentWindowStartMs_{0}; int livePresentWindowFrames_{0}; double liveDisplayFps_{0.0}; QString lastSerPath_{};
+    QPointF lastBrightCenter_{}; bool lastBrightValid_{false}; double lastBrightContrast_{0.0}; int imageLockCalibrationState_{0}; QPointF imageLockReference_{}; QPointF imageLockEastVector_{}; QPointF imageLockNorthVector_{}; qint64 imageLockLastCorrectionMs_{0}; bool imageLockCorrectionBusy_{false};
     bool liveViewBusy_{false}; QString liveViewOperationId_; bool guideLiveBusy_{false}; QString guideLiveOperationId_; int finderWizardStep_{0};
     UiTheme uiTheme_{UiTheme::Normal};
     QDoubleSpinBox *exposure_{}; QComboBox *solverBackend_{}; QLineEdit *catalogPath_{}; QLineEdit *modelPath_{}; QSpinBox *gain_{}; QDoubleSpinBox *hintRa_{}; QDoubleSpinBox *hintDec_{}; QDoubleSpinBox *hintRadius_{};

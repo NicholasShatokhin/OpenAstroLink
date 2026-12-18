@@ -1,0 +1,22 @@
+OpenAstroLink OpenCV/UVC failed-connect hardening static regression — 2026-09-21
+
+Source delta under test:
+- preserve operator-selected backend/endpoint after failed camera connect
+- explicit pending-selection status instead of silent simulated fallback
+- bounded 1.8 s first-frame warm-up per Windows MSMF/DirectShow/auto candidate
+- explicit Main/Guide camera failed-connect diagnostics
+
+Regression evidence from this source tree:
+- tools/*_check.py: 76/76 PASS
+- tests/*.py: 17/17 PASS
+- total static matrix: 93/93 PASS
+- tools/high_rate_dual_live_check.py: 43/43 PASS
+- tools/opencv_uvc_role_hardening_check.py: PASS (13 assertions)
+- tools/public_site_docs_check.py rerun after documentation sync: 31/31 PASS
+- tools/project_smoke_check.py rerun after documentation sync: PASS
+
+Qualification boundary:
+- source/static only
+- fresh Windows rebuild pending
+- integrated webcam physical HIL pending
+- v0.2.10.61-buildfix4 remains last binary-qualified checkpoint

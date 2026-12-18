@@ -49,12 +49,15 @@ function Import-VcVars64 {
 Import-VcVars64
 
 function Ensure-Ninja {
-    if (Get-Command ninja.exe -ErrorAction SilentlyContinue) { return }
+    # Prefer Visual Studio's Ninja over unrelated distributions (for example Strawberry Perl).
+    # Ninja itself is toolchain-neutral, but choosing the VS copy keeps the MSVC build environment deterministic.
     $candidates = @()
     $latestVs = Get-LatestVisualStudioPath
     if ($latestVs) { $candidates += (Join-Path $latestVs 'Common7\IDE\CommonExtensions\Microsoft\CMake\Ninja\ninja.exe') }
     $candidates += @(
         "$env:ProgramFiles\Microsoft Visual Studio\18\Community\Common7\IDE\CommonExtensions\Microsoft\CMake\Ninja\ninja.exe",
+        "$env:ProgramFiles\Microsoft Visual Studio\18\Professional\Common7\IDE\CommonExtensions\Microsoft\CMake\Ninja\ninja.exe",
+        "$env:ProgramFiles\Microsoft Visual Studio\18\Enterprise\Common7\IDE\CommonExtensions\Microsoft\CMake\Ninja\ninja.exe",
         "$env:ProgramFiles\Microsoft Visual Studio\2022\Community\Common7\IDE\CommonExtensions\Microsoft\CMake\Ninja\ninja.exe",
         "$env:ProgramFiles\Microsoft Visual Studio\2022\Professional\Common7\IDE\CommonExtensions\Microsoft\CMake\Ninja\ninja.exe",
         "$env:ProgramFiles\Microsoft Visual Studio\2022\Enterprise\Common7\IDE\CommonExtensions\Microsoft\CMake\Ninja\ninja.exe",
@@ -65,12 +68,84 @@ function Ensure-Ninja {
         $env:PATH = "$dir;$env:PATH"
         return
     }
+    if (Get-Command ninja.exe -ErrorAction SilentlyContinue) { return }
     throw "Ninja was not found. Install Ninja or the Visual Studio CMake tools component."
 }
 
-Ensure-Ninja
+function Resolve-MsvcLinker {
+    if ($env:VCToolsInstallDir) {
+        $candidate = Join-Path $env:VCToolsInstallDir 'bin\Hostx64\x64\link.exe'
+        if (Test-Path $candidate) { return (Resolve-Path $candidate).Path }
+    }
+    $cmd = Get-Command link.exe -ErrorAction SilentlyContinue
+    if ($cmd) { return $cmd.Source }
+    throw "MSVC link.exe was not found after loading vcvars64.bat."
+}
 
-$cmakeExtra = @()
+function Initialize-MsvcToolchainHygiene {
+    $linker = Resolve-MsvcLinker
+    if ($linker -match '(?i)(strawberry|mingw|msys|\\ld\.exe$|/ld\.exe$)') {
+        throw "Refusing non-MSVC linker for the Windows MSVC preset: $linker"
+    }
+
+    # CMake honors LD on Windows. A Strawberry/MinGW LD can therefore silently replace link.exe
+    # even when cl.exe is the selected compiler. Remove GNU binutils hints for this MSVC-only wrapper.
+    foreach ($name in @('LD','AR','RANLIB','NM','STRIP','OBJCOPY','OBJDUMP')) {
+        $value = [Environment]::GetEnvironmentVariable($name, 'Process')
+        if ($value) {
+            Write-Host "Ignoring $name=$value for deterministic MSVC build"
+            [Environment]::SetEnvironmentVariable($name, $null, 'Process')
+        }
+    }
+    foreach ($name in @('LDFLAGS','LINK')) {
+        $value = [Environment]::GetEnvironmentVariable($name, 'Process')
+        if ($value -and $value -match '(?i)(strawberry|mingw|msys|ld\.exe|-Wl,)') {
+            Write-Host "Ignoring contaminated $name=$value for deterministic MSVC build"
+            [Environment]::SetEnvironmentVariable($name, $null, 'Process')
+        }
+    }
+
+    Write-Host "MSVC link.exe: $linker"
+    return $linker
+}
+
+function Resolve-PresetBinaryDir([string]$Name) {
+    $all = @()
+    $project = Get-Content "$root/CMakePresets.json" -Raw | ConvertFrom-Json
+    $all += @($project.configurePresets)
+    $userPath = "$root/CMakeUserPresets.json"
+    if (Test-Path $userPath) { $all += @((Get-Content $userPath -Raw | ConvertFrom-Json).configurePresets) }
+
+    $seen = @{}
+    $current = $Name
+    while ($current -and -not $seen.ContainsKey($current)) {
+        $seen[$current] = $true
+        $preset = $all | Where-Object { $_.name -eq $current } | Select-Object -First 1
+        if (-not $preset) { break }
+        if ($preset.binaryDir) { return $preset.binaryDir.Replace('${sourceDir}', $root) }
+        if ($preset.inherits -is [System.Array]) { $current = [string]$preset.inherits[0] }
+        else { $current = [string]$preset.inherits }
+    }
+    return "$root/build/windows-observatory-msvc-ninja"
+}
+
+function Repair-ContaminatedCMakeCache([string]$BinaryDir) {
+    $cache = Join-Path $BinaryDir 'CMakeCache.txt'
+    if (-not (Test-Path $cache)) { return }
+    $bad = Select-String -Path $cache -Pattern '^CMAKE_LINKER(?::[^=]+)?=.*(?:Strawberry|MinGW|MSYS|[/\\]ld\.exe)' -CaseSensitive:$false -ErrorAction SilentlyContinue
+    if ($bad) {
+        Write-Warning "Removing contaminated CMake cache: cached linker is not MSVC link.exe ($($bad.Line))"
+        Remove-Item -Force $cache -ErrorAction SilentlyContinue
+        Remove-Item -Recurse -Force (Join-Path $BinaryDir 'CMakeFiles') -ErrorAction SilentlyContinue
+        Remove-Item -Force (Join-Path $BinaryDir 'build.ninja') -ErrorAction SilentlyContinue
+        Remove-Item -Force (Join-Path $BinaryDir 'rules.ninja') -ErrorAction SilentlyContinue
+    }
+}
+
+Ensure-Ninja
+$msvcLinker = Initialize-MsvcToolchainHygiene
+
+$cmakeExtra = @("-DCMAKE_LINKER:FILEPATH=$($msvcLinker.Replace('\','/'))")
 if (-not $NoAutoDeps) {
     $depRecord = "$root\.oal\native-deps-windows-x64.json"
     $need = $BootstrapDeps -or -not (Test-Path $depRecord)
@@ -93,32 +168,14 @@ if (-not $NoAutoDeps) {
     }
 }
 
-& "$PSScriptRoot/check_build_environment.ps1"
+& "$PSScriptRoot/check_build_environment.ps1" -ExpectedMsvcLinker $msvcLinker
 
-function Resolve-PresetBinaryDir([string]$Name) {
-    $all = @()
-    $project = Get-Content "$root/CMakePresets.json" -Raw | ConvertFrom-Json
-    $all += @($project.configurePresets)
-    $userPath = "$root/CMakeUserPresets.json"
-    if (Test-Path $userPath) { $all += @((Get-Content $userPath -Raw | ConvertFrom-Json).configurePresets) }
-
-    $seen = @{}
-    $current = $Name
-    while ($current -and -not $seen.ContainsKey($current)) {
-        $seen[$current] = $true
-        $preset = $all | Where-Object { $_.name -eq $current } | Select-Object -First 1
-        if (-not $preset) { break }
-        if ($preset.binaryDir) { return $preset.binaryDir.Replace('${sourceDir}', $root) }
-        if ($preset.inherits -is [System.Array]) { $current = [string]$preset.inherits[0] }
-        else { $current = [string]$preset.inherits }
-    }
-    return "$root/build/windows-observatory-msvc-ninja"
-}
-
+$dir = Resolve-PresetBinaryDir $Preset
 if ($Clean) {
-    $dir = Resolve-PresetBinaryDir $Preset
     Write-Host "Cleaning $dir"
     Remove-Item -Recurse -Force $dir -ErrorAction SilentlyContinue
+} else {
+    Repair-ContaminatedCMakeCache $dir
 }
 cmake --preset $Preset @cmakeExtra
 if ($Jobs -gt 0) { cmake --build --preset $Preset --parallel $Jobs }

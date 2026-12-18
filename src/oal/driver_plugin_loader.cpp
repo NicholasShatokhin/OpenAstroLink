@@ -522,6 +522,7 @@ QJsonObject OalDriverPluginLoader::invoke(const QString &driverId, const QString
     // interrupt a long per-device-serial call currently holding its normal
     // invocation lock. Drivers are required to make these methods thread-safe.
     const bool bypassSerialLock = method == "camera.abortExposure" ||
+                                  (driverId == "oal.canon" && method == "camera.liveStop") ||
                                   method == "mount.abort" ||
                                   method == "focuser.halt";
     OptionalMutexLocker callLock(bypassSerialLock ? nullptr : callMutex(x, deviceId));

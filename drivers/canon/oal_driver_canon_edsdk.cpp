@@ -36,6 +36,7 @@ using WCHAR = wchar_t;
 #include <filesystem>
 #include <fstream>
 #include <memory>
+#include <limits>
 #include <mutex>
 #include <sstream>
 #include <string>
@@ -55,7 +56,17 @@ struct CameraState {
     std::atomic_bool connected{false};
     std::atomic_bool abortRequested{false};
     std::atomic_bool transportLost{false};
-    std::mutex opMutex;
+    std::atomic_bool liveActive{false};
+    std::atomic_bool liveStopRequested{false};
+    EdsUInt32 evfOutputBefore{0};
+    bool evfOutputBeforeValid{false};
+    EdsUInt32 evfModeBefore{0};
+    bool evfModeBeforeValid{false};
+    double liveExposureSec{0.0};
+    double liveIso{0.0};
+    std::chrono::steady_clock::time_point lastEvfKeepAlive{};
+    std::chrono::steady_clock::time_point lastEvfStopCompleted{};
+    std::timed_mutex opMutex;
     std::mutex eventMutex;
     std::condition_variable eventCv;
     std::vector<EdsDirectoryItemRef> pendingItems;
@@ -134,6 +145,7 @@ EdsError EDSCALLBACK stateEvent(EdsStateEvent event,EdsUInt32,EdsVoid *context){
     if(event==kEdsStateEvent_Shutdown){
         const bool wasConnected=c->connected.exchange(false);
         c->transportLost=true;
+        c->liveActive=false;
         c->abortRequested=true;
         c->eventCv.notify_all();
         if(wasConnected){
@@ -227,15 +239,81 @@ bool openCamera(CameraState &c,std::string &error){
     log(1,"Canon EDSDK session ready: object/state handlers registered; SaveTo=Host; host capacity published");
     c.abortRequested=false;c.transportLost=false;c.connected=true; emitEvent(c.id,"device.connected"); return true;
 }
+bool transientEvfError(EdsError rc){
+    return rc==EDS_ERR_DEVICE_BUSY||rc==EDS_ERR_OBJECT_NOTREADY;
+}
+
+EdsError restoreEvfState(CameraState &c,std::chrono::milliseconds timeout=std::chrono::milliseconds(2000)){
+    if(!c.camera)return EDS_ERR_OK;
+    const auto deadline=std::chrono::steady_clock::now()+timeout;
+    EdsError first=EDS_ERR_OK;
+    const auto retryProperty=[&](auto prop,EdsUInt32 expected,const char *what,bool notSupportedOk)->EdsError{
+        EdsError last=EDS_ERR_OK;
+        for(;;){
+            const auto rc=EdsSetPropertyData(c.camera,prop,0,sizeof(expected),&expected);
+            if(rc==EDS_ERR_OK){
+                EdsUInt32 actual=0;
+                const auto grc=EdsGetPropertyData(c.camera,prop,0,sizeof(actual),&actual);
+                if(grc==EDS_ERR_OK&&actual==expected)return EDS_ERR_OK;
+                if(grc==EDS_ERR_NOT_SUPPORTED&&notSupportedOk)return EDS_ERR_OK;
+                last=grc==EDS_ERR_OK?EDS_ERR_OPERATION_REFUSED:grc;
+            }else if(rc==EDS_ERR_NOT_SUPPORTED&&notSupportedOk)return EDS_ERR_OK;
+            else last=rc;
+            if(!transientEvfError(last)||std::chrono::steady_clock::now()>=deadline){
+                log(2,edsError(what,last));
+                return last;
+            }
+            std::this_thread::sleep_for(std::chrono::milliseconds(25));
+        }
+    };
+    if(c.evfOutputBeforeValid){
+        const auto rc=retryProperty(kEdsPropID_Evf_OutputDevice,c.evfOutputBefore,"EdsSetPropertyData(Evf_OutputDevice restore)",false);
+        if(rc==EDS_ERR_OK)c.evfOutputBeforeValid=false;
+        else if(first==EDS_ERR_OK)first=rc;
+    }
+    if(c.evfModeBeforeValid){
+        const auto rc=retryProperty(kEdsPropID_Evf_Mode,c.evfModeBefore,"EdsSetPropertyData(Evf_Mode restore)",true);
+        if(rc==EDS_ERR_OK)c.evfModeBeforeValid=false;
+        else if(first==EDS_ERR_OK)first=rc;
+    }
+    if(first==EDS_ERR_OK)c.lastEvfStopCompleted=std::chrono::steady_clock::now();
+    return first;
+}
+
+bool waitForEvfReady(CameraState &c,std::chrono::milliseconds timeout,EdsError &lastError){
+    const auto deadline=std::chrono::steady_clock::now()+timeout;
+    lastError=EDS_ERR_OBJECT_NOTREADY;
+    while(std::chrono::steady_clock::now()<deadline){
+        if(c.liveStopRequested||c.abortRequested){lastError=EDS_ERR_OPERATION_REFUSED;return false;}
+        EdsStreamRef stream=nullptr;EdsEvfImageRef evf=nullptr;
+        auto rc=EdsCreateMemoryStream(2ULL*1024ULL*1024ULL,&stream);
+        if(rc==EDS_ERR_OK)rc=EdsCreateEvfImageRef(stream,&evf);
+        if(rc==EDS_ERR_OK)rc=EdsDownloadEvfImage(c.camera,evf);
+        if(evf)EdsRelease(evf);
+        if(stream)EdsRelease(stream);
+        if(rc==EDS_ERR_OK){lastError=EDS_ERR_OK;return true;}
+        lastError=rc;
+        if(rc!=EDS_ERR_OBJECT_NOTREADY&&rc!=EDS_ERR_DEVICE_BUSY)return false;
+        std::this_thread::sleep_for(std::chrono::milliseconds(25));
+    }
+    return false;
+}
+
 void closeCamera(CameraState &c){
     const bool wasConnected=c.connected.exchange(false);
     c.abortRequested=true;
+    c.liveStopRequested=true;
     {
         std::lock_guard<std::mutex> lk(c.eventMutex);
         for(auto *item:c.pendingItems) if(item) EdsRelease(item);
         c.pendingItems.clear();
     }
-    if(c.camera){EdsCloseSession(c.camera);EdsRelease(c.camera);c.camera=nullptr;}
+    if(c.camera){
+        if(c.liveActive.exchange(false)||c.evfOutputBeforeValid||c.evfModeBeforeValid)restoreEvfState(c);
+        EdsCloseSession(c.camera);EdsRelease(c.camera);c.camera=nullptr;
+    }
+    c.evfOutputBeforeValid=false;
+    c.evfModeBeforeValid=false;
     if(wasConnected)emitEvent(c.id,"device.disconnected");
 }
 
@@ -511,7 +589,7 @@ const char *caps(void*,const char*id){
             }
         }
     }
-    return copyString(std::string("{\"camera\":{\"exposure\":{\"supported\":true,\"minSec\":0.000125,\"maxSec\":3600,\"abortSupported\":true,\"mode\":\"bulb-timed-or-camera-release\"},\"raw\":{\"supported\":true,\"preserveOriginal\":true},\"preview\":{\"source\":\"EDSDK-thumbnail-or-embedded-JPEG\",\"scienceGrade\":false},\"gain\":")+gain+",\"roi\":{\"supported\":false},\"binning\":{\"supported\":false}},\"transport\":{\"kind\":\"usb\",\"implementation\":\"Canon EDSDK\"}}");
+    return copyString(std::string("{\"camera\":{\"exposure\":{\"supported\":true,\"minSec\":0.000125,\"maxSec\":3600,\"abortSupported\":true,\"mode\":\"bulb-timed-or-camera-release\"},\"raw\":{\"supported\":true,\"preserveOriginal\":true},\"preview\":{\"source\":\"EDSDK-thumbnail-or-embedded-JPEG\",\"scienceGrade\":false},\"streaming\":{\"supported\":true,\"transport\":\"edsdk-evf-jpeg\",\"shutterSafe\":true,\"recordingRequired\":false},\"gain\":")+gain+",\"roi\":{\"supported\":false},\"binning\":{\"supported\":false}},\"transport\":{\"kind\":\"usb\",\"implementation\":\"Canon EDSDK\"}}");
 }
 const char *health(void*,const char*id){std::lock_guard<std::mutex>lk(state.mutex);auto it=state.cameras.find(id?id:"");bool c=it!=state.cameras.end()&&it->second->connected;return copyString(std::string("{\"status\":\"")+(c?"ok":"disconnected")+"\",\"transport\":\"edsdk\"}");}
 
@@ -521,11 +599,141 @@ const char *invoke(void*,const char*id,const char*method,const char*req,const Oa
     if(m=="device.connect")return openCamera(*c,error)?ok():fail("connect-failed",error);
     if(m=="device.disconnect"){closeCamera(*c);return ok();}
     if(!c->connected)return fail("not-connected","Canon EOS is not connected");
-    if(m=="camera.abortExposure"){c->abortRequested=true;if(c->camera){EdsSendCommand(c->camera,kEdsCameraCommand_BulbEnd,0);releaseShutter(*c);}c->eventCv.notify_all();return ok();}
-    if(m=="camera.status")return ok(std::string("{\"connected\":true,\"transport\":\"edsdk\",\"name\":")+quote(c->name)+"}");
+    if(m=="camera.abortExposure"){c->abortRequested=true;if(c->liveActive)c->liveStopRequested=true;if(c->camera&&!c->liveActive){EdsSendCommand(c->camera,kEdsCameraCommand_BulbEnd,0);releaseShutter(*c);}c->eventCv.notify_all();return ok();}
+    if(m=="camera.status")return ok(std::string("{\"connected\":true,\"transport\":\"edsdk\",\"live\":")+(c->liveActive?"true":"false")+",\"name\":"+quote(c->name)+"}");
+
+    if(m=="camera.liveStart"){
+        std::lock_guard<std::timed_mutex> oplock(c->opMutex);
+        if(c->liveActive)return ok("{\"state\":\"live\",\"transport\":\"edsdk-evf-jpeg\"}");
+        // A previous stop may have hit DEVICE_BUSY while the old EVF frame was
+        // being retired.  Never stack a new Live View session on top of stale
+        // PC/TFT output or Evf_Mode state: finish/verify cleanup first.
+        if(c->evfOutputBeforeValid||c->evfModeBeforeValid){
+            const auto cleanupRc=restoreEvfState(*c,std::chrono::milliseconds(2500));
+            if(cleanupRc!=EDS_ERR_OK)return fail("EVF_STALE_STATE","Previous Canon EVF session did not restore cleanly: "+edsError("EVF cleanup",cleanupRc)+". Stop/disconnect the camera before retrying Live View.");
+        }
+        if(c->lastEvfStopCompleted.time_since_epoch().count()!=0){
+            const auto elapsed=std::chrono::steady_clock::now()-c->lastEvfStopCompleted;
+            const auto settle=std::chrono::milliseconds(300);
+            if(elapsed<settle)std::this_thread::sleep_for(settle-elapsed);
+        }
+        c->abortRequested=false;
+        c->liveStopRequested=false;
+        const double requestedSec=std::clamp(number(j,"exposureSec",1.0/30.0),0.000125,30.0);
+        const double requestedGain=number(j,"gain",0.0);
+        double actualSec=requestedSec,actualIso=0.0;
+        std::string ctl;
+        if(requestedGain>0.0&&!setIsoForGain(*c,requestedGain,actualIso,ctl))log(2,"Canon EVF ISO request ignored: "+ctl);
+        if(!setTvForExposure(*c,requestedSec,actualSec,ctl))log(2,"Canon EVF Tv request ignored; using camera current setting: "+ctl);
+
+        EdsUInt32 outputBefore=0,modeBefore=0;
+        const auto outputGet=EdsGetPropertyData(c->camera,kEdsPropID_Evf_OutputDevice,0,sizeof(outputBefore),&outputBefore);
+        c->evfOutputBeforeValid=outputGet==EDS_ERR_OK;c->evfOutputBefore=c->evfOutputBeforeValid?outputBefore:0;
+        const auto modeGet=EdsGetPropertyData(c->camera,kEdsPropID_Evf_Mode,0,sizeof(modeBefore),&modeBefore);
+        c->evfModeBeforeValid=modeGet==EDS_ERR_OK;c->evfModeBefore=c->evfModeBeforeValid?modeBefore:0;
+
+        // Older EOS bodies such as the 550D are much more reliable when the
+        // camera TFT remains an EVF target while the PC target is added.  PC-only
+        // output also puts several bodies into a UI-lock-like state, which makes
+        // the physical Live View/Movie control appear stuck.  Keep TFT+PC during
+        // OAL Live View and restore the exact previous state on stop.
+        EdsUInt32 mode=1;
+        const auto modeRc=EdsSetPropertyData(c->camera,kEdsPropID_Evf_Mode,0,sizeof(mode),&mode);
+        if(modeRc!=EDS_ERR_OK&&modeRc!=EDS_ERR_NOT_SUPPORTED)log(2,edsError("EdsSetPropertyData(Evf_Mode=1)",modeRc));
+        EdsUInt32 output=(c->evfOutputBeforeValid?outputBefore:0)|kEdsEvfOutputDevice_TFT|kEdsEvfOutputDevice_PC;
+        auto rc=EdsSetPropertyData(c->camera,kEdsPropID_Evf_OutputDevice,0,sizeof(output),&output);
+        if(rc!=EDS_ERR_OK){restoreEvfState(*c);return fail("EVF_START_FAILED",edsError("EdsSetPropertyData(Evf_OutputDevice=TFT|PC)",rc));}
+
+        EdsError readyRc=EDS_ERR_OK;
+        if(!waitForEvfReady(*c,std::chrono::milliseconds(5000),readyRc)){
+            restoreEvfState(*c);
+            c->liveStopRequested=false;c->abortRequested=false;
+            const std::string why=(readyRc==EDS_ERR_OBJECT_NOTREADY||readyRc==EDS_ERR_DEVICE_BUSY)
+                ?"Canon EVF did not become ready within 5 s after enabling TFT+PC output"
+                :edsError("EdsDownloadEvfImage startup probe",readyRc);
+            return fail("EVF_START_NOT_READY",why+". Do not start movie recording; OAL should enter/leave Live View itself. Check that Live View shooting is enabled on the camera.");
+        }
+        c->liveExposureSec=actualSec;c->liveIso=actualIso;c->lastEvfKeepAlive=std::chrono::steady_clock::now();c->liveActive=true;
+        log(1,"Canon EDSDK EVF Live View ready: output=TFT|PC, requested exposure="+std::to_string(requestedSec)+" s, Tv~"+std::to_string(actualSec)+" s, ISO="+(actualIso>0?std::to_string(actualIso):std::string("camera-current"))+"; startup frame verified, no movie recording and no repeated shutter captures");
+        return ok("{\"state\":\"live\",\"transport\":\"edsdk-evf-jpeg\",\"startupVerified\":true}");
+    }
+    if(m=="camera.liveFrame"){
+        std::lock_guard<std::timed_mutex> oplock(c->opMutex);
+        if(!c->liveActive)return fail("LIVE_NOT_ACTIVE","Canon EDSDK EVF Live View is not active");
+        const int timeoutMs=std::clamp(int(number(j,"timeoutMs",2000)),250,10000);
+        const auto deadline=std::chrono::steady_clock::now()+std::chrono::milliseconds(timeoutMs);
+        for(;;){
+            if(c->liveStopRequested||c->abortRequested)return fail("CANCELLED","Canon EVF Live View stopping");
+            const auto now=std::chrono::steady_clock::now();
+            if(now-c->lastEvfKeepAlive>std::chrono::seconds(45)){
+                const auto keep=EdsSendCommand(c->camera,kEdsCameraCommand_ExtendShutDownTimer,0);
+                if(keep!=EDS_ERR_OK&&keep!=EDS_ERR_NOT_SUPPORTED)log(2,edsError("EdsSendCommand(ExtendShutDownTimer)",keep));
+                c->lastEvfKeepAlive=now;
+            }
+            EdsStreamRef stream=nullptr;EdsEvfImageRef evf=nullptr;
+            auto rc=EdsCreateMemoryStream(2ULL*1024ULL*1024ULL,&stream);
+            if(rc==EDS_ERR_OK)rc=EdsCreateEvfImageRef(stream,&evf);
+            if(rc==EDS_ERR_OK)rc=EdsDownloadEvfImage(c->camera,evf);
+            if(rc==EDS_ERR_OK){
+                if(c->liveStopRequested||c->abortRequested){
+                    if(evf)EdsRelease(evf);
+                    if(stream)EdsRelease(stream);
+                    c->liveActive=false;
+                    const auto stopRc=restoreEvfState(*c,std::chrono::milliseconds(2000));
+                    if(stopRc!=EDS_ERR_OK)return fail("EVF_STOP_FAILED",edsError("Canon EVF state restore",stopRc));
+                    c->abortRequested=false;
+                    c->liveStopRequested=false;
+                    return fail("CANCELLED","Canon EVF Live View stopped while a frame was in flight");
+                }
+                EdsVoid *ptr=nullptr;EdsUInt64 len=0;
+                auto prc=EdsGetPointer(stream,&ptr);if(prc==EDS_ERR_OK)prc=EdsGetLength(stream,&len);
+                QImage image; if(prc==EDS_ERR_OK&&ptr&&len>0){const auto n=qsizetype(std::min<EdsUInt64>(len,EdsUInt64(std::numeric_limits<qsizetype>::max())));const QByteArray encoded(reinterpret_cast<const char*>(ptr),n);image=QImage::fromData(encoded);}
+                if(evf) EdsRelease(evf);
+                if(stream) EdsRelease(stream);
+                if(prc!=EDS_ERR_OK)return fail("EVF_DECODE_FAILED",edsError("EdsGetPointer/EdsGetLength",prc));
+                if(image.isNull())return fail("EVF_DECODE_FAILED","Canon EVF JPEG could not be decoded");
+                image=image.convertToFormat(QImage::Format_RGB888);
+                const auto wall=std::chrono::system_clock::now();const auto ns=std::chrono::duration_cast<std::chrono::nanoseconds>(wall.time_since_epoch()).count();
+                const std::string frameId="canon-evf-"+std::to_string(ns);
+                const std::string meta="{\"vendor\":\"Canon EDSDK\",\"live\":true,\"transport\":\"evf-jpeg\",\"movieRecording\":false,\"shutterSafe\":true}";
+                OalFrameDescriptorV2 f{};f.structSize=sizeof(f);f.frameIdUtf8=frameId.c_str();f.width=std::uint32_t(image.width());f.height=std::uint32_t(image.height());f.strideBytes=std::uint32_t(image.bytesPerLine());f.pixelFormat=OAL_PIXEL_RGB8;f.bitsPerSample=8;f.channels=3;f.capturedUnixNs=ns;f.exposureSec=c->liveExposureSec;f.gain=c->liveIso;f.data=image.constBits();f.dataBytes=std::uint64_t(image.sizeInBytes());f.metadataJsonUtf8=meta.c_str();
+                const auto token=host.publishFrame?host.publishFrame(host.hostContext,"oal.canon",c->id.c_str(),&f):0;
+                if(!token)return fail("FRAME_PUBLISH_FAILED","OAL host rejected Canon EVF frame");
+                return ok("{\"frameToken\":"+std::to_string(token)+",\"frameId\":"+quote(frameId)+"}");
+            }
+            if(evf) EdsRelease(evf);
+            if(stream) EdsRelease(stream);
+            if(rc!=EDS_ERR_OBJECT_NOTREADY&&rc!=EDS_ERR_DEVICE_BUSY)return fail("EVF_FRAME_FAILED",edsError("EdsDownloadEvfImage",rc));
+            if(std::chrono::steady_clock::now()>=deadline)return fail("LIVE_FRAME_TIMEOUT","Canon EVF produced no frame before timeout");
+            std::this_thread::sleep_for(std::chrono::milliseconds(10));
+        }
+    }
+    if(m=="camera.liveStop"){
+        // Phase 1 is intentionally lock-free: the loader lets Canon liveStop
+        // bypass the normal per-device invocation mutex, so an HTTP Stop can
+        // reach this flag even while camera.liveFrame is waiting in EDSDK.
+        c->liveStopRequested=true;
+        const bool waitForCleanup=number(j,"waitForCleanup",1.0)!=0.0;
+        if(!waitForCleanup){
+            if(!c->opMutex.try_lock())return ok("{\"state\":\"stop-requested\",\"cleanupPending\":true}");
+            std::unique_lock<std::timed_mutex> oplock(c->opMutex,std::adopt_lock);
+            const bool wasLive=c->liveActive.exchange(false);
+            const auto rc=restoreEvfState(*c,std::chrono::milliseconds(250));
+            if(rc==EDS_ERR_OK){c->abortRequested=false;c->liveStopRequested=false;if(wasLive)log(1,"Canon EDSDK EVF Live View stopped immediately; prior EVF output/mode restored");return ok("{\"state\":\"stopped\",\"cleanupPending\":false}");}
+            return ok("{\"state\":\"stop-requested\",\"cleanupPending\":true}");
+        }
+        std::unique_lock<std::timed_mutex> oplock(c->opMutex,std::defer_lock);
+        if(!oplock.try_lock_for(std::chrono::milliseconds(3000)))return fail("EVF_STOP_TIMEOUT","Canon EVF frame call did not release within 3 s; stop remains requested. Node remains responsive; if the camera stays in Live View, disconnect/reconnect or power-cycle the body.");
+        const bool wasLive=c->liveActive.exchange(false);
+        const auto rc=restoreEvfState(*c,std::chrono::milliseconds(2500));
+        if(rc!=EDS_ERR_OK)return fail("EVF_STOP_FAILED",edsError("Canon EVF state restore",rc));
+        c->abortRequested=false;c->liveStopRequested=false;
+        if(wasLive)log(1,"Canon EDSDK EVF Live View stopped; prior EVF output/mode restored and physical camera controls released");
+        return ok("{\"state\":\"stopped\",\"cleanupPending\":false}");
+    }
     if(m!="camera.capture")return fail("unsupported-method","Unsupported Canon method: "+m);
 
-    std::lock_guard<std::mutex> oplock(c->opMutex);c->abortRequested=false;
+    std::lock_guard<std::timed_mutex> oplock(c->opMutex);c->abortRequested=false;
     const double requestedSec=std::clamp(number(j,"exposureSec",1.0),0.000125,3600.0);const std::string save=stringValue(j,"savePath");
     const double requestedGain=number(j,"gain",0.0);
     double actualSec=requestedSec,actualGain=0.0;

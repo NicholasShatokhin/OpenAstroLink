@@ -1,0 +1,45 @@
+Preset CMake variables:
+
+  CMAKE_BUILD_TYPE="Release"
+  CMAKE_INSTALL_PREFIX="/usr/local"
+  OAS_BUILD_EXAMPLE_DRIVER="ON"
+  OAS_BUILD_GUI="ON"
+  OAS_BUILD_HARDWARE_PROBE="ON"
+  OAS_BUILD_NATIVE_REFERENCE_DRIVERS="ON"
+  OAS_BUILD_NODE="ON"
+  OAS_CANON_TRANSPORT="GPHOTO2"
+  OAS_ENABLE_GPHOTO2="OFF"
+  OAS_ENABLE_INDI="OFF"
+  OAS_ENABLE_NATIVE_CANON="ON"
+  OAS_ENABLE_NATIVE_GEMINI="ON"
+  OAS_ENABLE_NATIVE_SKYWATCHER="ON"
+  OAS_ENABLE_NATIVE_ZWO_ASI="ON"
+  OAS_ENABLE_NATIVE_ZWO_EAF="ON"
+  OAS_ENABLE_QHY="ON"
+  OAS_ENABLE_WEBRTC="ON"
+
+-- The CXX compiler identification is GNU 14.2.0
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: /usr/bin/c++ - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- OAL build target: host=Linux/x86_64; target=Linux/x86_64; cross=FALSE
+-- OAL native vendor SDK root: /home/oai/.local/share/openastrolink/sdk/native/linux-x86_64
+CMake Error at CMakeLists.txt:340 (find_package):
+  By not providing "FindQt6.cmake" in CMAKE_MODULE_PATH this project has
+  asked CMake to find a package configuration file provided by "Qt6", but
+  CMake did not find one.
+
+  Could not find a package configuration file provided by "Qt6" (requested
+  version 6.4) with any of the following names:
+
+    Qt6Config.cmake
+    qt6-config.cmake
+
+  Add the installation prefix of "Qt6" to CMAKE_PREFIX_PATH or set "Qt6_DIR"
+  to a directory containing one of the above files.  If "Qt6" provides a
+  separate development package or SDK, be sure it has been installed.
+
+
+-- Configuring incomplete, errors occurred!

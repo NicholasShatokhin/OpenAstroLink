@@ -38,6 +38,8 @@ public:
     void setShowLabels(bool enabled);
     void setShowDsos(bool enabled);
     void setShowConstellations(bool enabled);
+    void setSkyViewOrientation(bool enabled) { if(skyViewOrientation_!=enabled){ skyViewOrientation_=enabled; update(); } }
+    bool skyViewOrientation() const { return skyViewOrientation_; }
     void setNightVisionMode(bool enabled,bool strict=false) { if(nightVisionMode_!=enabled||strictNightMode_!=strict){ nightVisionMode_=enabled; strictNightMode_=strict; update(); } }
 
     bool selectObjectByName(const QString &text);
@@ -81,6 +83,7 @@ private:
     };
 
     static const std::vector<SkyObject> &catalog();
+    std::vector<SkyObject> currentObjects() const;
     static const std::vector<ConstellationSegment> &constellationSegments();
     static int objectIndex(const QString &name);
 
@@ -111,6 +114,7 @@ private:
     bool showLabels_{true};
     bool showDsos_{true};
     bool showConstellations_{true};
+    bool skyViewOrientation_{true}; // observer looking up: east left, west right (Stellarium-style)
     bool nightVisionMode_{false};
     bool strictNightMode_{false};
     int selectedIndex_{-1};

@@ -27,7 +27,7 @@ Live-кадри є **тільки preview**:
 
 ### Безпека Canon DSLR
 
-У v0.2.10.33 Live View для native Canon EDSDK still-capture path навмисно відхиляється. Серійні CR2 на кількох FPS постійно спрацьовували б механічним затвором і не є прийнятною заміною EVF. Наступний Canon-етап — окремий EDSDK EVF transport.
+Native Canon EDSDK driver тепер має окремий **EVF-to-PC Live View transport**. Він вмикає `kEdsPropID_Evf_OutputDevice` для PC, читає EVF JPEG через `EdsDownloadEvfImage()` і публікує кадри через той самий native OAL streaming interface, що використовує desktop/mobile Live View. Це **не** запускає запис відеофайлу і **не** спрацьовує механічним затвором на кожний preview-кадр. Старого repeated-still fallback як і раніше немає. Canon EVF source-qualified; для EOS 550D ще потрібен HIL тривалої роботи, FPS, нагріву й reconnect/transport-loss.
 
 ## Вкладка Live / Finder
 

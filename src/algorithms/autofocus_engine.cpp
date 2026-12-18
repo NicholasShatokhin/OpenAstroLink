@@ -90,18 +90,19 @@ double AutofocusEngine::median(std::vector<double> v) {
 }
 
 cv::Rect AutofocusEngine::planetRoi(const cv::Mat &im) {
-    cv::Mat g = toGray8(im), b;
-    cv::GaussianBlur(g, b, {5, 5}, 1.2);
-    cv::Scalar m, s; cv::meanStdDev(b, m, s);
-    cv::Mat mask; cv::threshold(b, mask, std::min(250.0, m[0] + 2.0 * s[0]), 255, cv::THRESH_BINARY);
-    std::vector<std::vector<cv::Point>> cs; cv::findContours(mask, cs, cv::RETR_EXTERNAL, cv::CHAIN_APPROX_SIMPLE);
-    double ba = 0; cv::Rect br;
-    for (auto &c : cs) { double a = cv::contourArea(c); if (a > ba) { ba = a; br = cv::boundingRect(c); } }
-    if (ba < 10) return {im.cols / 4, im.rows / 4, im.cols / 2, im.rows / 2};
-    int pad = std::max(br.width, br.height);
-    br.x = std::max(0, br.x - pad); br.y = std::max(0, br.y - pad);
-    br.width = std::min(im.cols - br.x, br.width + 2 * pad); br.height = std::min(im.rows - br.y, br.height + 2 * pad);
-    return br;
+    cv::Mat g=grayFixed8(im);if(g.empty())return {};
+    cv::Mat b;cv::GaussianBlur(g,b,{5,5},1.1);
+    cv::Mat mask;double otsu=cv::threshold(b,mask,0,255,cv::THRESH_BINARY|cv::THRESH_OTSU);
+    // A bright Moon/planet should be separated from the sky background, but a
+    // very low Otsu threshold on noisy high-gain data needs a physical floor.
+    const FrameLevels lv=frameLevels(g);const double floor=255.0*std::max(0.025,lv.p95+0.04);
+    if(otsu<floor)cv::threshold(b,mask,std::min(245.0,floor),255,cv::THRESH_BINARY);
+    cv::morphologyEx(mask,mask,cv::MORPH_OPEN,cv::getStructuringElement(cv::MORPH_ELLIPSE,{3,3}));
+    cv::morphologyEx(mask,mask,cv::MORPH_CLOSE,cv::getStructuringElement(cv::MORPH_ELLIPSE,{7,7}));
+    std::vector<std::vector<cv::Point>> cs;cv::findContours(mask,cs,cv::RETR_EXTERNAL,cv::CHAIN_APPROX_SIMPLE);
+    double ba=0;cv::Rect br;for(auto &c:cs){const double a=cv::contourArea(c);if(a>ba){ba=a;br=cv::boundingRect(c);}}
+    const double minArea=std::max(20.0,0.00003*double(im.cols)*double(im.rows));if(ba<minArea)return {im.cols/4,im.rows/4,std::max(1,im.cols/2),std::max(1,im.rows/2)};
+    const int pad=std::max(12,int(std::lround(0.20*std::max(br.width,br.height))));br.x=std::max(0,br.x-pad);br.y=std::max(0,br.y-pad);br.width=std::min(im.cols-br.x,br.width+2*pad);br.height=std::min(im.rows-br.y,br.height+2*pad);return br;
 }
 
 // Contrast-detect scene AF metric.  The exposure is held fixed while a focus
@@ -170,6 +171,18 @@ static double sceneFocusScore(const cv::Mat &im) {
     return 1.0e4 * sum / double(std::min(keep, tileScores.size()));
 }
 
+double AutofocusEngine::planetFocusScore(const cv::Mat &im,bool autoRoi){
+    if(im.empty())return 0.0;cv::Mat g=grayFixed8(im);cv::Rect roi(0,0,g.cols,g.rows);if(autoRoi)roi=AutofocusEngine::planetRoi(g);if(roi.width<16||roi.height<16)return 0.0;cv::Mat c=g(roi);
+    const FrameLevels lv=frameLevels(c);if(lv.p995<0.035||lv.highClip>0.45)return 0.0;
+    cv::Mat f;c.convertTo(f,CV_32F,1.0/255.0);if(std::max(f.cols,f.rows)>1000){const double k=1000.0/double(std::max(f.cols,f.rows));cv::resize(f,f,{},k,k,cv::INTER_AREA);}cv::Mat smooth;cv::GaussianBlur(f,smooth,{0,0},0.75);
+    cv::Mat gx,gy,mag,lap;cv::Sobel(smooth,gx,CV_32F,1,0,3);cv::Sobel(smooth,gy,CV_32F,0,1,3);cv::magnitude(gx,gy,mag);cv::Laplacian(smooth,lap,CV_32F,3);cv::Mat absLap=cv::abs(lap);
+    // Restrict most of the score to the object's limb/texture. This avoids a
+    // Moon frame being ranked by fixed-pattern/noise in the dark sky.
+    cv::Mat u8;smooth.convertTo(u8,CV_8U,255.0);cv::Mat obj;cv::threshold(u8,obj,0,255,cv::THRESH_BINARY|cv::THRESH_OTSU);cv::Mat band;cv::morphologyEx(obj,band,cv::MORPH_GRADIENT,cv::getStructuringElement(cv::MORPH_ELLIPSE,{7,7}));cv::Mat inside;cv::erode(obj,inside,cv::getStructuringElement(cv::MORPH_ELLIPSE,{5,5}));
+    cv::Scalar limbMean,limbStd,texMean,texStd;cv::meanStdDev(mag,limbMean,limbStd,band);cv::meanStdDev(absLap,texMean,texStd,inside);
+    const double edge=limbMean[0]+0.65*limbStd[0],texture=texMean[0]+0.45*texStd[0];return 1.0e4*(edge+0.45*texture);
+}
+
 double AutofocusEngine::score(const cv::Mat &im, AutofocusMode mode, bool autoRoi, int *detectedStars) {
     if (detectedStars) *detectedStars = 0;
     cv::Mat g = toGray8(im); cv::Rect roi(0, 0, g.cols, g.rows); if (mode == AutofocusMode::Planet && autoRoi) roi = planetRoi(g); cv::Mat c = g(roi);
@@ -196,6 +209,7 @@ double AutofocusEngine::score(const cv::Mat &im, AutofocusMode mode, bool autoRo
         return countConfidence / med;
     }
     if (mode == AutofocusMode::Scene) return sceneFocusScore(im);
+    if (mode == AutofocusMode::Planet) return planetFocusScore(im,autoRoi);
     cv::Mat gx, gy; cv::Sobel(c, gx, CV_32F, 1, 0, 3); cv::Sobel(c, gy, CV_32F, 0, 1, 3); cv::Mat mag; cv::magnitude(gx, gy, mag); cv::Scalar mean, stddev; cv::meanStdDev(mag, mean, stddev); double v = mean[0] + 0.5 * stddev[0];
     if (mode == AutofocusMode::Bahtinov) { cv::Mat lap; cv::Laplacian(c, lap, CV_32F); cv::meanStdDev(lap, mean, stddev); v += stddev[0]; }
     return v;
@@ -282,7 +296,7 @@ AutofocusResult AutofocusEngine::run(ICamera &cam, IFocuser &foc, const Autofocu
     };
 
     AutofocusRequest effective = r;
-    if (effective.mode == AutofocusMode::Scene) meterSceneExposure(cam, effective, cancel, frameCb);
+    if (effective.mode == AutofocusMode::Scene || effective.mode == AutofocusMode::Planet) meterSceneExposure(cam, effective, cancel, frameCb);
     if (cancel && cancel()) return cancelAndRestore({});
 
     const int coarseStep = std::max(1, effective.coarseStep), fineStep = std::max(1, effective.fineStep);

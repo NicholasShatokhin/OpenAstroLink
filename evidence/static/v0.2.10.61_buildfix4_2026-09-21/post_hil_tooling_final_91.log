@@ -1,0 +1,739 @@
+=== tests/application_controller_header_smoke.py ===
+application_controller_header_smoke: PASS
+SCRIPT_PASS tests/application_controller_header_smoke.py
+=== tests/build_presets_smoke.py ===
+build preset smoke: OK
+SCRIPT_PASS tests/build_presets_smoke.py
+=== tests/cross_bootstrap_smoke.py ===
+cross bootstrap smoke: OK
+SCRIPT_PASS tests/cross_bootstrap_smoke.py
+=== tests/cross_linker_sysroot_smoke.py ===
+cross linker sysroot smoke: PASS
+SCRIPT_PASS tests/cross_linker_sysroot_smoke.py
+=== tests/linux_arm_portability_smoke.py ===
+Linux/ARM portability smoke: PASS
+SCRIPT_PASS tests/linux_arm_portability_smoke.py
+=== tests/native_dependency_bootstrap_smoke.py ===
+native dependency auto-bootstrap smoke: PASS
+SCRIPT_PASS tests/native_dependency_bootstrap_smoke.py
+=== tests/native_vendor_bootstrap_smoke.py ===
+native vendor/bootstrap + RPi GUI preset smoke: PASS
+SCRIPT_PASS tests/native_vendor_bootstrap_smoke.py
+=== tests/qhy_cross_stage_smoke.py ===
+QHY candidate archive: /tmp/oal-qhy-stage-4nacogcj/repo/qhyccdsdk-v2.0.11-Linux-Debian-Ubuntu-armv8.tar.gz
+QHY source archive: /tmp/oal-qhy-stage-4nacogcj/repo/qhyccdsdk-v2.0.11-Linux-Debian-Ubuntu-armv8.tar.gz
+QHY SDK staged: /tmp/oal-qhy-stage-4nacogcj/armhf-dest
+  include: /tmp/oal-qhy-stage-4nacogcj/armhf-dest/include/qhyccd.h
+  library: /tmp/oal-qhy-stage-4nacogcj/armhf-dest/lib/libqhy.so
+  arch:    ELF 32-bit LSB shared object, ARM, version 1 (SYSV)
+QHY candidate archive: /tmp/oal-qhy-stage-4nacogcj/repo/sdk_arm64_26.06.04.tgz
+QHY source archive: /tmp/oal-qhy-stage-4nacogcj/repo/sdk_arm64_26.06.04.tgz
+QHY SDK staged: /tmp/oal-qhy-stage-4nacogcj/arm64-dest2
+  include: /tmp/oal-qhy-stage-4nacogcj/arm64-dest2/include/qhyccd.h
+  library: /tmp/oal-qhy-stage-4nacogcj/arm64-dest2/lib/libqhy.so
+  arch:    ELF 64-bit LSB shared object, ARM aarch64, version 1 (SYSV)
+QHY candidate archive: /tmp/oal-qhy-stage-4nacogcj/repo/sdk_linux_arm64_26.06.04.tar.gz
+QHY source archive: /tmp/oal-qhy-stage-4nacogcj/repo/sdk_linux_arm64_26.06.04.tar.gz
+QHY SDK staged: /tmp/oal-qhy-stage-4nacogcj/arm64-static-dest
+  include: /tmp/oal-qhy-stage-4nacogcj/arm64-static-dest/include/qhyccd.h
+  library: /tmp/oal-qhy-stage-4nacogcj/arm64-static-dest/lib/libqhyccd.a
+  arch:    ELF 64-bit LSB relocatable, ARM aarch64, version 1 (SYSV)
+qhy cross stage smoke: PASS
+SCRIPT_PASS tests/qhy_cross_stage_smoke.py
+=== tests/qhy_official_sdk_smoke.py ===
+QHY official SDK smoke: PASS
+SCRIPT_PASS tests/qhy_official_sdk_smoke.py
+=== tests/qt610_qstring_arg_smoke.py ===
+qt610_qstring_arg_smoke: PASS
+SCRIPT_PASS tests/qt610_qstring_arg_smoke.py
+=== tests/sky_frame_geometry_smoke.py ===
+Sky frame geometry smoke: PASS
+SCRIPT_PASS tests/sky_frame_geometry_smoke.py
+=== tests/sky_map_ui_smoke.py ===
+Sky Map framing UI smoke: PASS
+SCRIPT_PASS tests/sky_map_ui_smoke.py
+=== tests/webrtc_fragment_model_test.py ===
+PASS OALW v1 fragmentation/reassembly/latest-frame model
+SCRIPT_PASS tests/webrtc_fragment_model_test.py
+=== tests/windows_msvc_preset_smoke.py ===
+windows MSVC/Ninja preset smoke: OK
+SCRIPT_PASS tests/windows_msvc_preset_smoke.py
+=== tests/windows_qt_discovery_smoke.py ===
+Windows Qt discovery/recovery smoke: PASS
+SCRIPT_PASS tests/windows_qt_discovery_smoke.py
+=== tests/windows_vcpkg_bootstrap_pipeline_smoke.py ===
+windows vcpkg bootstrap pipeline smoke: PASS
+SCRIPT_PASS tests/windows_vcpkg_bootstrap_pipeline_smoke.py
+=== tests/windows_vendor_runtime_arch_smoke.py ===
+PASS: PE parser exists
+PASS: AMD64 machine id
+PASS: I386 rejected path
+PASS: stale build-root deletion
+PASS: stale driver-dir deletion
+PASS: wrong arch warning
+PASS: diagnostic BinaryReader
+PASS: diagnostic error 193
+PASS: strict ABI pass token
+PASS: repair command exists
+PASS: repair stages AMD64 only
+PASS: bootstrap validates AMD64 DLL
+WINDOWS_VENDOR_RUNTIME_ARCH_SMOKE_PASS 12/12
+SCRIPT_PASS tests/windows_vendor_runtime_arch_smoke.py
+=== tools/adaptive_build_regression_check.py ===
+PASS adaptive MSVC build regression guard: 7 assertions
+SCRIPT_PASS tools/adaptive_build_regression_check.py
+=== tools/adaptive_desktop_layout_check.py ===
+PASS v0.2.10.61 adaptive desktop layout: 39 assertions
+SCRIPT_PASS tools/adaptive_desktop_layout_check.py
+=== tools/adaptive_histogram_stability_check.py ===
+PASS adaptive/histogram stability guard: 22 assertions
+SCRIPT_PASS tools/adaptive_histogram_stability_check.py
+=== tools/adaptive_urban_plate_solve_check.py ===
+PASS adaptive urban plate solve foundation: 50 assertions
+SCRIPT_PASS tools/adaptive_urban_plate_solve_check.py
+=== tools/application_controller_linkage_check.py ===
+PASS: disconnectCamera declaration
+PASS: disconnectGuideCamera declaration
+PASS: disconnectCamera definition
+PASS: disconnectGuideCamera definition
+4/4 ApplicationController linkage checks PASS
+SCRIPT_PASS tools/application_controller_linkage_check.py
+=== tools/application_controller_plan_link_contract_check.py ===
+PASS: header declares setObservationPlan
+PASS: cpp defines setObservationPlan
+PASS: empty plan rejected
+PASS: active plan replacement rejected
+PASS: scheduler receives plan
+PASS: normalized plan persisted
+PASS: resume cursor reset
+PASS: armed state reset
+PASS: settings persistence implementation exists
+PASS: legacy setSessionPlan delegates
+APPLICATION_CONTROLLER_PLAN_LINK_CONTRACT_PASS 10/10
+SCRIPT_PASS tools/application_controller_plan_link_contract_check.py
+=== tools/async_exposure_check.py ===
+Async exposure/capture operation checks passed.
+SCRIPT_PASS tools/async_exposure_check.py
+=== tools/autofocus_exposure_scheduler_v048_check.py ===
+PASS v0.2.10.61 AF/exposure/scheduler lifecycle: 43 assertions
+SCRIPT_PASS tools/autofocus_exposure_scheduler_v048_check.py
+=== tools/calendar_mosaic_polar_v049_check.py ===
+PASS v0.2.10.61 calendar/mosaic/polar safety: 35 assertions
+SCRIPT_PASS tools/calendar_mosaic_polar_v049_check.py
+=== tools/canon_550d_hil_fix_check.py ===
+PASS version
+PASS hotplug edge preserved
+PASS hotplug bounded settle
+PASS hotplug emits rediscovery hint
+PASS controller consumes rediscovery hint
+PASS hotplug debounce generation
+PASS hotplug staged retry delays
+PASS focused Canon hard fallback
+PASS Canon hard reload stays on app event loop
+PASS Canon session transfer path validated
+PASS queued hard recovery keeps scope
+PASS EDSDK gain maps to ISO
+PASS bulb held shutter
+PASS bulbstart only fallback
+PASS invalid parameter named
+PASS raw preview fallback
+PASS preview source logged
+PASS serial rediscover label scoped
+PASS global refresh label explicit
+19/19 PASS
+SCRIPT_PASS tools/canon_550d_hil_fix_check.py
+=== tools/canon_capture_event_check.py ===
+PASS AF_NG named diagnostic
+PASS non-AF shutter capture
+PASS no TakePicture fallback
+PASS Tv property exposure
+PASS Bulb exposure path
+PASS Bulb UI lock
+PASS EDSDK event pump
+PASS camera-added handler
+PASS camera-added bounded enumeration retry
+PASS CR2 embedded JPEG preview
+PASS automatic rediscovery wording
+PASS requested/actual exposure metadata
+PASS stub models new API
+13/13 PASS
+SCRIPT_PASS tools/canon_capture_event_check.py
+=== tools/canon_discovery_runtime_check.py ===
+PASS edsdk init diagnostic
+PASS edsdk scan count diagnostic
+PASS manual Canon hard reload
+PASS Canon active-handle guard
+PASS startup driver ID list
+PASS stale build driver cleanup
+PASS probe distinguishes Canon disabled
+PASS probe distinguishes Canon zero cameras
+8/8 PASS
+SCRIPT_PASS tools/canon_discovery_runtime_check.py
+=== tools/canon_edsdk_compile_check.py ===
+Canon EDSDK API-shape compile: PASS
+SCRIPT_PASS tools/canon_edsdk_compile_check.py
+=== tools/canon_edsdk_pairing_check.py ===
+PASS cmake_pair_comment
+PASS cmake_expected_machine_helper_not_recursive
+PASS cmake_stage_uses_expected_machine_helper
+PASS cmake_arch_root_from_import_lib
+PASS cmake_sibling_runtime
+PASS cmake_primary_edsdk_dll
+PASS cmake_pe_machine_validation
+PASS cmake_force_pair_cache
+PASS bootstrap_pair_arch_root
+PASS bootstrap_pair_primary_dll
+PASS bootstrap_amd64_gate
+CANON_EDSDK_PAIRING_CHECK_PASS 11/11
+SCRIPT_PASS tools/canon_edsdk_pairing_check.py
+=== tools/cmake_presets_compat_check.py ===
+cmake_presets_compat_check: PASS
+SCRIPT_PASS tools/cmake_presets_compat_check.py
+=== tools/cross_platform_build_check.py ===
+PASS cross-platform build/deployment foundation: 46 assertions
+SCRIPT_PASS tools/cross_platform_build_check.py
+=== tools/cross_sysroot_package_discovery_check.py ===
+cross sysroot package discovery: PASS
+SCRIPT_PASS tools/cross_sysroot_package_discovery_check.py
+=== tools/dual_camera_optics_check.py ===
+Dual-camera / optical-profile check: PASS
+SCRIPT_PASS tools/dual_camera_optics_check.py
+=== tools/eqdrive_ascom_synscan_check.py ===
+EQDrive / Classic ASCOM / SynScan network check: PASS (72 assertions)
+SCRIPT_PASS tools/eqdrive_ascom_synscan_check.py
+=== tools/focus_debayer_coordinates_v035_check.py ===
+PASS: release version
+PASS: generic Bayer enum
+PASS: optional debayer request
+PASS: remote debayer transport
+PASS: HTTP debayer transport
+PASS: preview only UI
+PASS: manual patterns UI
+PASS: debayer forces 1x1
+PASS: RGB passthrough
+PASS: OpenCV verified CFA mapping
+PASS: QHY SDK CFA metadata
+PASS: QHY raw kept raw
+PASS: ZWO CFA metadata
+PASS: ZWO native live
+PASS: native frame Bayer metadata
+PASS: 16-bit color preview conversion
+PASS: saturation quality only
+PASS: AF operational preview
+PASS: manual focus jog
+PASS: scene native-scale metric
+PASS: scene flat curve guard
+PASS: scene fine cannot replace stronger coarse
+PASS: horizontal conversion API
+PASS: galactic conversion API
+PASS: coordinate transforms implemented
+PASS: synchronized mount fields
+PASS: Polaris preset
+PASS: canonical GUI GOTO J2000
+PASS: OpenAPI debayer
+PASS: QHY SDK API-shape compile
+focus/debayer/coordinates v0.2.10.45: PASS (29 assertions)
+SCRIPT_PASS tools/focus_debayer_coordinates_v035_check.py
+=== tools/gemini_manifest_timing_check.py ===
+gemini_manifest_timing_check: PASS (manifest/runtime defaults synchronized)
+SCRIPT_PASS tools/gemini_manifest_timing_check.py
+=== tools/gemini_reset_recovery_check.py ===
+gemini_reset_recovery_check: PASS (8 assertions)
+SCRIPT_PASS tools/gemini_reset_recovery_check.py
+=== tools/gemini_serial_diagnostics_check.py ===
+gemini_serial_diagnostics_check: PASS
+SCRIPT_PASS tools/gemini_serial_diagnostics_check.py
+=== tools/graceful_node_shutdown_check.py ===
+Graceful node shutdown check: PASS (12/12)
+SCRIPT_PASS tools/graceful_node_shutdown_check.py
+=== tools/gui_link_contract_check.py ===
+PASS: MainWindow link contract (30 methods checked)
+SCRIPT_PASS tools/gui_link_contract_check.py
+=== tools/gui_qtimer_msVC_hotfix_check.py ===
+GUI QTimer Qt6/MSVC hotfix: PASS (3 assertions)
+SCRIPT_PASS tools/gui_qtimer_msVC_hotfix_check.py
+=== tools/hardware_control_finish_check.py ===
+PASS Canon shutdown state handler
+PASS Camera disconnect wakes pending exposure
+PASS Controller drops native device on physical disconnect
+PASS Persisted binding not cleared by physical disconnect
+PASS Native geometry configurable GOTO safety
+PASS EQDrive temporary qualification GOTO cap removed
+PASS EQDrive manifest has no hidden GOTO cap
+PASS Direct WiFi old HIL gate removed
+PASS Core manual mount API
+PASS REST manual slew
+PASS Remote manual slew
+PASS GUI two-axis hold pad
+PASS Native EQDrive manual slew
+PASS Native SynScan manual slew
+PASS Direct WiFi manual slew
+PASS Classic ASCOM MoveAxis
+PASS Stellarium live J2000 position
+17/17 PASS
+SCRIPT_PASS tools/hardware_control_finish_check.py
+=== tools/hardware_safety_v032_check.py ===
+PASS: CMakeLists.txt: VERSION 0.2.10.61
+PASS: src/core/application_controller.cpp: nativeHealthTimer_->setInterval(1800)
+PASS: src/core/application_controller.cpp: refreshNativeDiscoveryAsync(QStringList{driver})
+PASS: drivers/qhy/oal_driver_qhy.cpp: std::try_to_lock
+PASS: drivers/qhy/oal_driver_qhy.cpp: GetQHYCCDParamMinMaxStep(c->handle,CONTROL_EXPOSURE
+PASS: drivers/qhy/oal_driver_qhy.cpp: healthFailures<3
+PASS: drivers/qhy/oal_driver_qhy.cpp: QHY SDK health probe failed three times
+PASS: drivers/qhy/oal_driver_qhy.cpp: device.disconnected
+PASS: drivers/gemini/oal_driver_gemini.cpp: Gemini health probe failed
+PASS: drivers/gemini/oal_driver_gemini.cpp: positionCommand()
+PASS: drivers/gemini/oal_driver_gemini.cpp: device.disconnected
+PASS: drivers/eqdrive/oal_driver_eqdrive.cpp: EQDrive health probe failed
+PASS: drivers/eqdrive/oal_driver_eqdrive.cpp: mcInstantStopAxis
+PASS: drivers/eqdrive/oal_driver_eqdrive.cpp: instantStop(axis)
+PASS: drivers/eqdrive/oal_driver_eqdrive.cpp: ABORT_NOT_CONFIRMED
+PASS: src/backends/oal_native_devices.cpp: writeFitsScienceFrame
+PASS: src/backends/oal_native_devices.cpp: OpenAstroLink/
+PASS: src/backends/oal_native_devices.cpp: Mechanical Park is not calibrated
+PASS: src/backends/oal_native_devices.cpp: if(parking_&&!abortMotion(e))
+PASS: src/backends/oal_native_devices.cpp: maxGotoAxisDeltaDeg
+PASS: src/gui/main_window.cpp: Save user captures as science files
+PASS: src/gui/main_window.cpp: Sync mount to last successful plate solve
+PASS: src/gui/main_window.cpp: MOUNT MODEL
+PASS: src/gui/main_window.cpp: Invert Axis 1 mapping / tracking direction
+PASS: src/gui/main_window.cpp: Clear native OAL Park calibration
+hardware safety v0.2.10.32: PASS (25 assertions)
+SCRIPT_PASS tools/hardware_safety_v032_check.py
+=== tools/high_rate_dual_live_check.py ===
+PASS: current release version
+PASS: OpenAPI high-rate capture limit
+PASS: OpenAPI independent preview limit
+PASS: streaming architecture documentation
+PASS: release note
+PASS: capture rate independently unlimited by default
+PASS: preview defaults to 60 FPS
+PASS: high-rate 8-bit live default
+PASS: preview downscale independent from acquisition
+PASS: guide Live View API
+PASS: independent guide-camera resource operation
+PASS: preview processing off acquisition thread
+PASS: droppable latest preview work
+PASS: raw SER write in acquisition path
+PASS: record-drop plus final cancelled-operation qualification telemetry
+PASS: binary OALV video framing
+PASS: dedicated /video WebSocket path
+PASS: events isolated from video clients
+PASS: JPEG encoding off event-loop thread
+PASS: binary WebSocket video delivery
+PASS: dedicated remote event WebSocket
+PASS: dedicated remote video WebSocket
+PASS: remote binary video receiver
+PASS: OALV binary decoder
+PASS: main/guide live REST roles
+PASS: dual camera alignment view
+PASS: live bit-depth control
+PASS: preview bandwidth control
+PASS: QHY reusable live buffer
+PASS: QHY high-rate transfer-bit selection
+PASS: ASI reusable live buffer
+PASS: ASI live bit-depth selection
+PASS: native frame avoids second full-frame clone
+PASS: planetary tracking analysis decimated from raw record rate
+PASS: planetary preview uses droppable OALV path
+PASS: old 30 FPS clamp removed
+PASS: stale QHY 30 FPS capability removed
+PASS: OALV preserves source preview width separately
+PASS: OALV width describes encoded JPEG payload
+PASS: remote OALV JPEG decoded once
+PASS: remote OALV avoids second JPEG decode
+PASS: same native camera cannot occupy both Dual Live roles
+PASS: QHY per-frame mem-length query removed from steady state
+High-rate / Dual Live: 43/43 checks passed
+SCRIPT_PASS tools/high_rate_dual_live_check.py
+=== tools/hil_20260906_regression_check.py ===
+PASS v0.2.10.61 2026-09-06 HIL + binary-live regression: 30 static assertions + sparse exposure lock model
+SCRIPT_PASS tools/hil_20260906_regression_check.py
+=== tools/hil_camera_mount_network_check.py ===
+PASS: filtered native driver refresh API
+PASS: reconnect refresh scoped to missing native drivers
+PASS: serial selector refreshes only selected native driver asynchronously
+PASS: stale COM binding unique-auto migration
+PASS: state carries live backend catalogue
+PASS: remote GUI updates backend catalogue from state
+PASS: GUI repopulates backend combos after hot-plug
+PASS: QHY enumeration cache-only while connected
+PASS: QHY single-frame lifecycle termination
+PASS: QHY readout watchdog
+PASS: SynScan App 11881 discovery
+PASS: direct mount Wi-Fi UDP 11880
+PASS: EQDrive AP gateway fallback
+PASS: mount endpoint remembered per backend
+PASS: direct Wi-Fi endpoint UX
+PASS: GOTO direction preflight diagnostics
+PASS: Stellarium coordinates logged unchanged
+PASS: native EQDrive uses official ASTEP mount protocol
+PASS: busy COM short-circuits discovery spam
+PASS: native EQDrive temporary qualification cap removed
+20/20 checks passed
+SCRIPT_PASS tools/hil_camera_mount_network_check.py
+=== tools/histogram_ser_aux_v045_check.py ===
+histogram/SER/auxiliary stubs current regression: PASS (39 assertions)
+SCRIPT_PASS tools/histogram_ser_aux_v045_check.py
+=== tools/hotplug_focused_discovery_check.py ===
+hotplug/focused discovery check: PASS (17 assertions)
+SCRIPT_PASS tools/hotplug_focused_discovery_check.py
+=== tools/live_finder_scene_af_check.py ===
+PASS: CMakeLists.txt: VERSION 0.2.10.61
+PASS: src/core/astro_types.h: AutofocusMode { Stars, Scene, Planet, Bahtinov }
+PASS: src/core/astro_types.h: struct LiveViewRequest
+PASS: src/core/astro_types.h: int minStars{3}
+PASS: src/core/application_controller.cpp: camera.live-view
+PASS: src/core/application_controller.cpp: Live View accepted
+PASS: src/core/application_controller.cpp: commitCapturedFrame(frame,false,false)
+PASS: src/core/application_controller.cpp: previewFrameCache_.size()>8
+PASS: src/core/application_controller.cpp: Canon live view requires the EDSDK EVF transport
+PASS: src/oal/oal_server.cpp: /api/v1/cameras/<arg>/live-view
+PASS: src/oal/oal_server.cpp: s=="scene"
+PASS: src/oal/oal_server.cpp: q.minStars
+PASS: src/gui/main_window.cpp: Live / Finder
+PASS: src/gui/main_window.cpp: Finder Alignment wizard
+PASS: src/gui/main_window.cpp: Scene autofocus (fast tile-contrast search)
+PASS: src/gui/main_window.cpp: Bright target: no robust bright region detected
+PASS: src/algorithms/autofocus_engine.cpp: No suitable stars detected
+PASS: src/algorithms/autofocus_engine.cpp: Scene autofocus completed
+PASS: src/algorithms/autofocus_engine.cpp: r.exposureSec
+PASS: src/algorithms/autofocus_engine.cpp: r.gain
+PASS: site/index.html: openastro.link
+PASS: site/index.html: NicholasShatokhin/OpenAstroLink
+PASS: site/uk/index.html: OpenAstroLink
+PASS: site/uk/index.html: Монтування
+live/finder/scene-AF v0.2.10.45: PASS (24 assertions)
+SCRIPT_PASS tools/live_finder_scene_af_check.py
+=== tools/manual_discovery_j2000_check.py ===
+PASS node disables periodic native rediscovery
+PASS legacy 10-second reconnect timer removed
+PASS refresh API starts explicit async discovery
+PASS J2000/JNow precession implementation present
+PASS coordinate frame type present
+PASS GUI exposes J2000 selector
+PASS Classic ASCOM reports native equatorial system
+PASS OAL API documents coordinate frame
+8/8 PASS
+SCRIPT_PASS tools/manual_discovery_j2000_check.py
+=== tools/mount_axis_zero_synscan_v040_check.py ===
+mount Home/SynScan EQMOD v9: PASS (29 assertions)
+SCRIPT_PASS tools/mount_axis_zero_synscan_v040_check.py
+=== tools/mount_diagnostics_ser_overlays_v036_check.py ===
+PASS release version
+PASS SER writer source
+PASS SER raw pre-debayer order
+PASS SER live request
+PASS SER UI
+PASS Mil-Dot overlay
+PASS angular grid overlay
+PASS tracking rate model
+PASS lunar tracking UI
+PASS solar tracking UI
+PASS EQDrive lunar rate
+PASS ASCOM coordinate valid
+PASS ASCOM backend diagnostics
+PASS ASCOM site time setter
+PASS mount site/time API
+PASS site/time GUI apply
+PASS configurable raw-axis safety
+PASS sky-separation safety GUI
+PASS sky separation diagnostics
+PASS near pole sync warning
+PASS mount backend diagnostic snapshot
+PASS ASCOM diagnostics state
+PASS remote mount diagnostics
+PASS live preview skips HTTP preview-cache fetch
+PASS live preview binary data plane
+25/25 PASS
+SCRIPT_PASS tools/mount_diagnostics_ser_overlays_v036_check.py
+=== tools/mount_direct_mc_axis2_v047_buildfix3_check.py ===
+direct-MC Axis2 east/west mirror build-fix 3: PASS
+SCRIPT_PASS tools/mount_direct_mc_axis2_v047_buildfix3_check.py
+=== tools/mount_eqmod_site_native_model_v039_check.py ===
+31/31 PASS
+SCRIPT_PASS tools/mount_eqmod_site_native_model_v039_check.py
+=== tools/mount_geometry_qhy_refresh_check.py ===
+PASS: Mount geometry enum exists
+PASS: Geometry type GermanEquatorial
+PASS: Geometry type ForkEquatorial
+PASS: Geometry type AltAzimuth
+PASS: Geometry type AltAzimuthDerotator
+PASS: Geometry type EquatorialPlatform
+PASS: Geometry type CustomTwoAxis
+PASS: Sidereal-time transform exists
+PASS: sky-to-axis transform exists
+PASS: axis-to-sky transform exists
+PASS: Native raw-axis GOTO is used
+PASS: Direct Wi-Fi uses core mount geometry
+PASS: Set-current park UI exists
+PASS: Unsafe default 90/0 park replaced by explicit calibration clear
+PASS: Mechanical axes visible in GUI
+PASS: Geometry present in state JSON
+PASS: Mechanical axes present in mount API
+PASS: Explicit refresh can hard-reload QHY driver
+PASS: ABI-v2 hard reload unloads driver/vendor DLL
+PASS: Explicit QHY recovery is logged
+PASS: Explicit refresh requests hard vendor recovery
+PASS: Classic ASCOM slew diagnostics exist
+PASS: Mount geometry C++ smoke test exists
+PASS: Mount geometry smoke test is in CMake
+
+24/24 assertions PASS
+SCRIPT_PASS tools/mount_geometry_qhy_refresh_check.py
+=== tools/mount_home_remote_profile_v037_check.py ===
+PASS version
+PASS home config
+PASS home tolerance
+PASS home model
+PASS preserve operational sync
+PASS native auto home
+PASS native core site
+PASS remote safety transport
+PASS server safety transport
+PASS settings home persistence
+PASS mount scroll
+PASS home UI
+PASS auto unpark direct
+PASS auto unpark operation
+PASS profile selective invalidation
+PASS smoke home
+mount home/remote profile v0.2.10.45: PASS (16 assertions)
+SCRIPT_PASS tools/mount_home_remote_profile_v037_check.py
+=== tools/mount_polar_frame_v042_check.py ===
+mount EQMOD GEM v9: PASS (31 assertions)
+SCRIPT_PASS tools/mount_polar_frame_v042_check.py
+=== tools/mount_site_shared_park_v038_check.py ===
+PASS release version
+PASS sky safety model
+PASS sky separation computation
+PASS raw mechanical hard cap
+PASS preferred wire alias server
+PASS preferred wire alias remote
+PASS ascom auto site guard
+PASS eqmod allow site writes hint
+PASS ascom site latitude write
+PASS ascom site longitude write
+PASS ascom reported azimuth
+PASS ascom reported altitude
+PASS ascom set park capability
+PASS ascom SetPark call
+PASS generic park interface
+PASS controller shared park
+PASS remote shared park
+PASS server shared park route
+PASS native shared home park
+PASS mount shared park UI
+PASS native-only inversion explanation
+PASS sky safety UI
+PASS eqmod equOther compatibility
+PASS ascom frame assumption diagnostic
+24/24 PASS
+SCRIPT_PASS tools/mount_site_shared_park_v038_check.py
+=== tools/mount_v9_unrestricted_goto_check.py ===
+PASS: v9 geometry capability retained
+PASS: temporary native GOTO variable removed
+PASS: temporary HIL rejection removed
+PASS: driver config no longer exposes maxNativeGotoDeg
+PASS: raw-axis explicit mechanical safety remains
+PASS: Core/profile safety remains separate
+6/6 checks passed
+SCRIPT_PASS tools/mount_v9_unrestricted_goto_check.py
+=== tools/native_canon_driver_check.py ===
+Native Canon EOS driver check: PASS (30 assertions)
+SCRIPT_PASS tools/native_canon_driver_check.py
+=== tools/native_catalog_synscan_direct_eqdrive_check.py ===
+Native catalogue / direct SynScan Wi-Fi / EQDrive protocol check: PASS
+SCRIPT_PASS tools/native_catalog_synscan_direct_eqdrive_check.py
+=== tools/native_driver_foundation_check.py ===
+Native driver foundation check: PASS (51 assertions)
+SCRIPT_PASS tools/native_driver_foundation_check.py
+=== tools/native_telescope_hardware_pack_check.py ===
+Native telescope hardware pack check: PASS (76 assertions)
+SCRIPT_PASS tools/native_telescope_hardware_pack_check.py
+=== tools/night_vision_check.py ===
+PASS v0.2.10.61 Night Vision/QML roadmap: 34 assertions
+SCRIPT_PASS tools/night_vision_check.py
+=== tools/node_architecture_check.py ===
+Headless-node / local-or-remote GUI architecture checks passed.
+SCRIPT_PASS tools/node_architecture_check.py
+=== tools/operation_model_check.py ===
+P0 async operation/resource-lock static checks passed.
+SCRIPT_PASS tools/operation_model_check.py
+=== tools/powershell_interpolation_check.py ===
+POWERSHELL_INTERPOLATION_CHECK_PASS
+SCRIPT_PASS tools/powershell_interpolation_check.py
+=== tools/project_smoke_check.py ===
+Project structure smoke check passed.
+SCRIPT_PASS tools/project_smoke_check.py
+=== tools/public_site_docs_check.py ===
+PASS: docs/WHY_OPENASTROLINK.md exists
+PASS: docs/MANIFESTO.md exists
+PASS: docs/USER_GUIDE.md exists
+PASS: docs/DEVELOPER_GUIDE.md exists
+PASS: docs/INTEGRATION_GUIDE.md exists
+PASS: docs/uk/WHY_OPENASTROLINK.md exists
+PASS: docs/uk/MANIFESTO.md exists
+PASS: docs/uk/USER_GUIDE.md exists
+PASS: docs/uk/DEVELOPER_GUIDE.md exists
+PASS: docs/uk/INTEGRATION_GUIDE.md exists
+PASS: site/about/index.html exists
+PASS: site/manifesto/index.html exists
+PASS: site/docs/index.html exists
+PASS: site/docs/users/index.html exists
+PASS: site/docs/developers/index.html exists
+PASS: site/docs/integrators/index.html exists
+PASS: site/docs/drivers/index.html exists
+PASS: site/uk/about/index.html exists
+PASS: site/uk/manifesto/index.html exists
+PASS: site/uk/docs/index.html exists
+PASS: site/uk/docs/users/index.html exists
+PASS: site/uk/docs/developers/index.html exists
+PASS: site/uk/docs/integrators/index.html exists
+PASS: site/uk/docs/drivers/index.html exists
+PASS: site/sitemap.xml exists
+PASS: site/robots.txt exists
+PASS: EN home exposes rationale/manifesto/docs
+PASS: UA home exposes rationale/manifesto/docs
+PASS: rationale explicitly addresses existing solutions
+PASS: manifesto contains core principles
+PASS: documentation index exposes audience guides
+PUBLIC_SITE_DOCS_CHECK: 31/31 PASS
+SCRIPT_PASS tools/public_site_docs_check.py
+=== tools/qhy_header_isolation_check.py ===
+qhy_header_isolation_check: PASS
+SCRIPT_PASS tools/qhy_header_isolation_check.py
+=== tools/qhy_live_stability_check.py ===
+PASS: native QHY streaming advertised
+PASS: stream mode selected before InitQHYCCD
+PASS: native live begin
+PASS: native live frame
+PASS: native live stop
+PASS: single-frame restore after live
+PASS: live cancellation avoids single-frame abort
+PASS: health is nonblocking
+PASS: health skips live stream
+PASS: health requires consecutive failures
+PASS: health avoids chip-info presence probe
+PASS: controller skips health while camera resource locked
+PASS: controller uses native live path
+PASS: QHY live stop not routed through abortExposure
+PASS: NativeOalCamera live API exists
+PASS: native frame decoding reused for live
+PASS: daylight safe defaults
+PASS: white-frame guidance is quality-only
+PASS: remote capture forwards saveRaw
+PASS: remote capture forwards savePath
+PASS: HTTP capture restores science request
+PASS: OpenAPI documents science preservation
+PASS: QHYCCD API-shape compile
+QHY Live stability v0.2.10.45: PASS (22 assertions)
+SCRIPT_PASS tools/qhy_live_stability_check.py
+=== tools/remote_controller_linkage_check.py ===
+PASS: base observationPlan pure virtual
+PASS: remote observationPlan override declaration
+PASS: remote observationPlan definition
+3/3 RemoteObservatoryController linkage checks PASS
+SCRIPT_PASS tools/remote_controller_linkage_check.py
+=== tools/restricted_sky_assisted_polar_check.py ===
+PASS v0.2.10.61 restricted-sky / assisted-polar: 70 assertions + synthetic rotation fit
+SCRIPT_PASS tools/restricted_sky_assisted_polar_check.py
+=== tools/rpi_hardware_path_check.py ===
+RPi hardware path check: PASS (73 assertions)
+SCRIPT_PASS tools/rpi_hardware_path_check.py
+=== tools/runtime_discovery_hotfix_check.py ===
+Runtime/discovery hotfix check: PASS
+SCRIPT_PASS tools/runtime_discovery_hotfix_check.py
+=== tools/runtime_driver_discovery_check.py ===
+runtime_driver_discovery_check: PASS
+SCRIPT_PASS tools/runtime_driver_discovery_check.py
+=== tools/runtime_state_ui_check.py ===
+Runtime state/UI async-operation checks passed.
+SCRIPT_PASS tools/runtime_state_ui_check.py
+=== tools/scheduler_dso_executor_v046_check.py ===
+scheduler ObservationPlan + retained DSO executor v0.2.10.61: PASS
+SCRIPT_PASS tools/scheduler_dso_executor_v046_check.py
+=== tools/scheduler_planetary_executor_v047_check.py ===
+scheduler planetary SER executor v0.2.10.47: PASS (46 assertions)
+SCRIPT_PASS tools/scheduler_planetary_executor_v047_check.py
+=== tools/serial_port_discovery_ui_check.py ===
+Serial-port discovery/UI check: PASS (19 assertions)
+SCRIPT_PASS tools/serial_port_discovery_ui_check.py
+=== tools/stellarium_bridge_check.py ===
+Stellarium bridge check: PASS
+SCRIPT_PASS tools/stellarium_bridge_check.py
+=== tools/synscan_wifi_native_parity_v044_check.py ===
+SynScan Wi-Fi/native Motor Controller parity v0.2.10.45: PASS
+SCRIPT_PASS tools/synscan_wifi_native_parity_v044_check.py
+=== tools/webrtc_preview_transport_check.py ===
+PASS: release version
+PASS: WebRTC build option
+PASS: libdatachannel discovery
+PASS: compile feature guard
+PASS: shared imported target supported
+PASS: static imported target supported
+PASS: official Windows preset requires dependency
+PASS: Windows vcpkg bootstrap
+PASS: Linux per-user bootstrap
+PASS: Windows CMake package forwarding
+PASS: Linux CMake package forwarding
+PASS: dedicated signaling WebSocket
+PASS: node creates WebRTC peer
+PASS: main DataChannel
+PASS: guide DataChannel
+PASS: unordered preview transport
+PASS: partially unreliable preview transport
+PASS: bounded retransmission lifetime
+PASS: DataChannel protocol name
+PASS: 48 KiB application fragmentation
+PASS: backpressure limit
+PASS: buffered amount check
+PASS: OALW v1 fragment envelope
+PASS: binary DataChannel send
+PASS: STUN/TURN configuration
+PASS: remote signaling endpoint
+PASS: remote incoming DataChannels
+PASS: remote main role routing
+PASS: remote guide role routing
+PASS: OALW decoder
+PASS: latest-sequence discard semantics
+PASS: reassembled OALV delivery
+PASS: fallback waits for both role channels
+PASS: per-role WebSocket duplicate suppression
+PASS: transport telemetry
+PASS: Dual Live transport telemetry display
+PASS: node capability advertisement
+PASS: payload capability is explicit
+PASS: SER remains in acquisition path
+PASS: preview remains droppable
+PASS: JPEG/network processing stays downstream
+PASS: OALV WebSocket fallback retained
+PASS: no claim of RTP media-track codec in v1
+WebRTC preview transport: 43/43 checks passed
+SCRIPT_PASS tools/webrtc_preview_transport_check.py
+=== tools/windows_buildfix5_check.py ===
+WINDOWS_BUILDFIX5_CHECK_PASS
+SCRIPT_PASS tools/windows_buildfix5_check.py
+=== tools/windows_native_dep_record_check.py ===
+WINDOWS_NATIVE_DEP_RECORD_CHECK_PASS
+SCRIPT_PASS tools/windows_native_dep_record_check.py
+=== tools/windows_webrtc_runtime_staging_check.py ===
+PASS: webrtc package prefix derived
+PASS: release runtime bin
+PASS: runtime dll glob
+PASS: build-tree copy
+PASS: install staging
+PASS: CRT filtering
+PASS: required runtime failure
+WINDOWS_WEBRTC_RUNTIME_STAGING_CHECK_PASS 7/7
+SCRIPT_PASS tools/windows_webrtc_runtime_staging_check.py
+=== tools/windows_zwo_eaf_import_abi_check.py ===
+WINDOWS_ZWO_EAF_IMPORT_ABI_CHECK_PASS (24 assertions)
+SCRIPT_PASS tools/windows_zwo_eaf_import_abi_check.py
+=== tools/zwo_asi_sdk_compile_check.py ===
+ZWO ASI SDK compile-shape check: PASS
+SCRIPT_PASS tools/zwo_asi_sdk_compile_check.py
+=== tools/zwo_native_driver_check.py ===
+Native ZWO driver check: PASS
+SCRIPT_PASS tools/zwo_native_driver_check.py
+SUMMARY total=91 pass=91 fail=0

@@ -1,3 +1,7 @@
+> **Canon EOS 550D EVF repeated-restart HIL (2026-10-06; post-fix retest pending):** фізичний EVF/JPEG Live View підтверджено, перші цикли Start/Stop пройшли, але наступний restart завис: GUI отримував повторні HTTP timeout, а камера лишилась у Live View до power-cycle. Source analysis виявив, що `camera.liveStop` міг стояти за normal per-device loader lane, який утримував `camera.liveFrame`, а transient `DEVICE_BUSY`/`OBJECT_NOTREADY` під час EVF restore міг призвести до втрати збереженого pre-Live-View state. Source тепер дає Canon `camera.liveStop` lock-bypassing phase-1 path, викликає його одразу з operation cancellation, використовує timed camera operation mutex, робить retry+readback verification для `Evf_OutputDevice`/`Evf_Mode`, не забуває stale cleanup state при помилці, не дозволяє новий Live View до очищення попереднього state, а in-flight frame сам завершує cleanup після stop flag. Це поки **source-qualified only**; перед release потрібні 10 послідовних Start/Stop, потім 20–30 хв EVF + Stop + still capture + USB reconnect.
+
+> **Visual observation / current-sky source delta (2026-09-26; post-build HIL pending):** desktop source тепер має F11 fullscreen Projector Live View, latest-only GUI presenter з cadence 60 Гц і окремою telemetry capture/encoded-preview/GUI-present/record FPS, явний SER UX `ARMED`/final path/Open folder, live sky для поточного site/time із Sun/Moon/planet ephemerides та наявним star/DSO catalogue, Moon GOTO -> Lunar tracking і tracking-off Stellarium GOTO -> Sidereal tracking, calibrated Image Lock closed loop для стабільних wired/native OAL mount backends через core-owned bounded nudges, а також dedicated Moon/planet autofocus metric по limb + surface detail з pre-sweep auto-metering і final micro-refinement. Automatic Image Lock навмисно заблокований для `synscan-wifi`/`synscan-app`, доки цей transport окремо не пройде STOP HIL. Frozen direct-MC geometry v9 не змінювалась. Усі 82 поточні static guards `tools/*check.py` PASS; focused guards також PASS 43/43 high-rate та 21/21 visual/current-sky assertions. У цьому середовищі немає Qt6 development kit, тому нового native build не заявляємо; потрібні fresh Windows/MSVC build і physical HIL.
+
 > **2026-09-22 night-workflow HIL regression + source hardening (post-buildfix4, rebuild pending):** physical QHY5III462C basic capture/FITS/native Live View мають позитивний HIL, але відтворено три release-critical defects. Star/Scene/Bahtinov AF доходив до near-focus, але міг зупинитися раніше найкращої точки; на sparse high-gain field star telemetry майже всюди впиралася в detector cap `stars=100`. Star detector тепер використовує local background/MAD/SNR/HFR, stellar AF — median HFR, generic AF отримав final micro-refinement/verification, а Scene AF — менш надмірно консервативний final selection. Direct SynScan/EQDrive Wi-Fi manual motion отримав **safety FAIL** при деградації UDP: STOP не підтвердився, одна вісь продовжила рух до reboot mount. Source тепер серіалізує UDP transactions, відкидає stale replies після timeout, жорстко обмежує latency manual/status і багаторазово шле out-of-band instant STOP **обом осям до будь-якого ACK/status wait**; synchronous full-state poll прибрано з press/release hot path. Plate solve на sparse field коректно мав лише 0–3 usable matches, але adaptive exposure міряв уже robust-stretched solver image і хибно зменшував темну експозицію `1.5 -> 0.975 -> 0.63375 s`; feedback переведено на raw-linear statistics, processed-frame stars рахуються окремо. Попередній baseline static qualification — **94/94 PASS**; targeted guards для цих змін, direct-MC v9/parity, QHY Live та high-rate/Dual-Live проходять. Fresh Windows compile і post-fix physical HIL ще обов'язкові. **Geometry v9, `Axis1Sign=+1`, `Axis2Sign=-1`, Home/Park і serial/Wi-Fi polarity parity не змінювались.**
 
 ## OpenCV/UVC failed-connect hardening — 2026-09-21
@@ -246,7 +250,7 @@ High-rate acceptance: short exposure, `Capture FPS=MAX`, `Preview=60`; вимі�
 | `oal.canon` node-registry runtime load після buildfix9 | 🟡 immediate |
 | reconnect/hotplug regression | 🟡 |
 | exposure >30 s regression | 🟡 |
-| dedicated EDSDK EVF high-rate Live View | ⬜ |
+| dedicated EDSDK EVF Live View | 🟡 source implemented; EOS 550D HIL pending |
 
 ## Фокусування
 
@@ -650,8 +654,8 @@ Mount geometry більше не Beta blocker. Windows compilation більше 
 ### Smart Telescope + mobile GUI
 
 - ⬜ Smart Telescope UX: target browser, Observe workflow, setup/alignment assistants та automatic focus/center orchestration.
-- ⬜ Окремий Qt Quick/QML mobile/touch frontend для OAL 1.0.
-- ⬜ Android/tablet responsive layout, Live View/WebRTC, Sky Map, target selection, focus/capture та Scheduler monitoring.
+- 🟡 Окремий Qt Quick/QML mobile/touch frontend для OAL 1.0 — є v0.1 source scaffold (Android Qt 6.10 + Sailfish Qt 5.6-compatible); SDK build/device HIL pending.
+- 🟡 Android/tablet responsive layout — Connect/Dashboard/OALV Live View/SER/mount/focus vertical slice реалізовано; WebRTC, Sky Map, target selection і Scheduler monitoring лишаються.
 - ⬜ Night Vision / Strict Night equivalents у QML.
 - ⬜ Hardware ownership лишається в OAL Node; QML client використовує той самий API/events/WebRTC stack.
 
@@ -661,3 +665,10 @@ Mount geometry більше не Beta blocker. Windows compilation більше 
 - ⬜ Linux/Raspberry Pi packages та update/migration tooling.
 - ⬜ Complete stable OpenAPI/protocol versioning, client examples/SDKs і third-party conformance.
 
+### Follow-up Canon EVF
+- [x] Відтворено проблему сумісності start/stop EVF на EOS 550D.
+- [x] Додано TFT+PC output, перевірку стартового кадру та interruptible Stop state machine.
+- [x] Фізичний EOS 550D EVF/JPEG Live View та перші Start/Stop цикли підтверджено.
+- [x] Відтворено repeated-restart hang після успішних циклів; додано source hardening із loader-bypass Stop та verified stale-state cleanup.
+- [ ] Перезібрати Windows і перевірити 10x Start/Stop без ручного керування камерою.
+- [ ] Прогнати 20–30 хв EVF, Stop, still capture та USB reconnect regression.

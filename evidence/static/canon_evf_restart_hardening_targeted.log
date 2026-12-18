@@ -1,0 +1,109 @@
+Tue Oct  6 18:02:45 UTC 2026
+Canon repeated-restart targeted qualification
+===== tools/canon_evf_restart_safety_check.py =====
+PASS: Canon liveStop bypasses loader serial lane
+PASS: phase-1 stop API exists
+PASS: cancel path requests Canon stop immediately
+PASS: Canon operation mutex is timed
+PASS: nonblocking stop can return cleanup pending
+PASS: bounded cleanup wait protects HTTP path
+PASS: restore retries transient EDSDK busy/not-ready
+PASS: restore verifies property values
+PASS: failed restore retains cleanup state
+PASS: restart cleans stale EVF state before new session
+PASS: restart includes old-body settle window
+PASS: in-flight frame performs cleanup after stop request
+Canon EVF restart-safety guard: 12/12 PASS
+===== tools/canon_evf_550d_state_machine_check.py =====
+PASS: live start keeps camera TFT while adding PC
+PASS: live start preserves prior EVF output
+PASS: live start preserves prior EVF mode
+PASS: startup waits for a real EVF frame
+PASS: startup advertises verification only after probe
+PASS: live path does not issue shutter press
+PASS: live path does not start movie recording
+PASS: frame loop observes asynchronous stop request
+PASS: stop requests cancellation before opMutex
+PASS: stop restores both EVF output and mode
+PASS: stop releases physical camera controls
+PASS: close/disconnect also restores EVF state
+Canon EOS 550D EVF state-machine guard: 12/12 PASS
+===== tools/canon_evf_live_view_check.py =====
+PASS: Canon advertises native streaming
+PASS: EVF starts through compatible TFT+PC output
+PASS: EVF frames use EDSDK download
+PASS: EVF publishes OAL frames
+PASS: EVF no movie-record dependency
+PASS: EVF restores prior output and mode on stop
+PASS: EVF startup is frame-verified
+PASS: EVF stop preempts a blocked frame wait
+PASS: EVF keepalive prevents ordinary auto power-off
+PASS: Core Canon hard reject removed
+PASS: EDSDK stub covers EVF API
+PASS: Sky-view orientation defaults on
+PASS: Sky-view mirrors east-west projection
+PASS: Sky orientation UI explains Stellarium convention
+Canon EVF + sky orientation: 14/14 PASS
+===== tools/canon_edsdk_compile_check.py =====
+Canon EDSDK API-shape compile: PASS
+===== tools/native_canon_driver_check.py =====
+Native Canon EOS driver check: PASS (30 assertions)
+===== tools/canon_capture_event_check.py =====
+PASS AF_NG named diagnostic
+PASS non-AF shutter capture
+PASS no TakePicture fallback
+PASS Tv property exposure
+PASS Bulb exposure path
+PASS Bulb UI lock
+PASS EDSDK event pump
+PASS camera-added handler
+PASS camera-added bounded enumeration retry
+PASS CR2 embedded JPEG preview
+PASS automatic rediscovery wording
+PASS requested/actual exposure metadata
+PASS stub models new API
+13/13 PASS
+===== tools/canon_discovery_runtime_check.py =====
+PASS edsdk init diagnostic
+PASS edsdk scan count diagnostic
+PASS manual Canon hard reload
+PASS Canon active-handle guard
+PASS startup driver ID list
+PASS stale build driver cleanup
+PASS probe distinguishes Canon disabled
+PASS probe distinguishes Canon zero cameras
+8/8 PASS
+===== tools/canon_edsdk_pairing_check.py =====
+PASS cmake_pair_comment
+PASS cmake_expected_machine_helper_not_recursive
+PASS cmake_stage_uses_expected_machine_helper
+PASS cmake_arch_root_from_import_lib
+PASS cmake_sibling_runtime
+PASS cmake_primary_edsdk_dll
+PASS cmake_pe_machine_validation
+PASS cmake_force_pair_cache
+PASS bootstrap_pair_arch_root
+PASS bootstrap_pair_primary_dll
+PASS bootstrap_amd64_gate
+CANON_EDSDK_PAIRING_CHECK_PASS 11/11
+===== tools/canon_550d_hil_fix_check.py =====
+PASS version
+PASS hotplug edge preserved
+PASS hotplug bounded settle
+PASS hotplug emits rediscovery hint
+PASS controller consumes rediscovery hint
+PASS hotplug debounce generation
+PASS hotplug staged retry delays
+PASS focused Canon hard fallback
+PASS Canon hard reload stays on app event loop
+PASS Canon session transfer path validated
+PASS queued hard recovery keeps scope
+PASS EDSDK gain maps to ISO
+PASS bulb held shutter
+PASS bulbstart only fallback
+PASS invalid parameter named
+PASS raw preview fallback
+PASS preview source logged
+PASS serial rediscover label scoped
+PASS global refresh label explicit
+19/19 PASS

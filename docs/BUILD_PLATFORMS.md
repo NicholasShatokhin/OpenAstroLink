@@ -502,3 +502,5 @@ The wrapper installs a complete per-user Qt through `aqtinstall` under `~/.local
 
 The current `my-windows-observatory` MSVC/Ninja path is fresh-build qualified with WebRTC enabled. Native dependency records are imported into raw CMake presets; libdatachannel runtime DLLs are staged automatically; ZWO EAF uses the DLL import library; and Canon EDSDK locks the AMD64 import library to the sibling `EDSDK_64/Dll` runtime after PE-machine validation. The build reaches the final `OpenAstroSuite.exe` link. Current runtime retest is limited to loading `oal.canon` and `oal.zwo.eaf` from the corrected buildfix9 tree.
 
+### MSVC linker contamination guard
+The Windows wrapper explicitly resolves `link.exe` from the active Visual C++ toolset and passes it as `CMAKE_LINKER`. GNU binutils hints inherited from Strawberry Perl/MinGW/MSYS are ignored for this MSVC-only build. If an existing `CMakeCache.txt` contains a GNU `ld.exe`, the wrapper removes the contaminated cache before reconfiguration.

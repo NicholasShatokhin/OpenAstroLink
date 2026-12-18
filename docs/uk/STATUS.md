@@ -1,3 +1,7 @@
+> **Visual observation / current-sky source delta (2026-09-26; post-build HIL pending):** desktop source тепер має F11 fullscreen Projector Live View, latest-only GUI presenter з cadence 60 Гц і окремою telemetry capture/encoded-preview/GUI-present/record FPS, явний SER UX `ARMED`/final path/Open folder, live sky для поточного site/time із Sun/Moon/planet ephemerides та наявним star/DSO catalogue, Moon GOTO -> Lunar tracking і tracking-off Stellarium GOTO -> Sidereal tracking, calibrated Image Lock closed loop для стабільних wired/native OAL mount backends через core-owned bounded nudges, а також dedicated Moon/planet autofocus metric по limb + surface detail з pre-sweep auto-metering і final micro-refinement. Automatic Image Lock навмисно заблокований для `synscan-wifi`/`synscan-app`, доки цей transport окремо не пройде STOP HIL. Frozen direct-MC geometry v9 не змінювалась. Усі 82 поточні static guards `tools/*check.py` PASS; focused guards також PASS 43/43 high-rate та 21/21 visual/current-sky assertions. У цьому середовищі немає Qt6 development kit, тому нового native build не заявляємо; потрібні fresh Windows/MSVC build і physical HIL.
+
+> **2026-09-26 pending qualification:** visual-observation/projector, current-sky ephemerides, wired/native Image Lock, Moon/planet AF та SER-path UX реалізовані й static-guarded. Fresh Windows build/HIL pending; SynScan Wi-Fi STOP лишається unsafe/unqualified.
+
 > **2026-09-21:** integrated OpenCV/UVC Main Live View тепер HIL-positive. Regression brightest-region `(4,4)` виправлено в source окремим detector/test; **94/94 static PASS**, а post-fix Windows visual HIL тепер **PASS** (`x≈232,y≈24` на домінуючій лампі).
 
 > **OpenCV/UVC role hardening (2026-09-21, source-only):** real-frame validation, Windows MSMF/DirectShow fallback, idempotent reconnect, explicit replacement diagnostics і захист одного UVC index від одночасного Main+Guide реалізовано. Static matrix на тому source checkpoint була **93/93 PASS**; наступний evidence підтвердив basic Windows integrated-webcam Main Live View, а reconnect/hotplug ще потребують HIL; post-fix finder marker тепер HIL-positive.
@@ -82,6 +86,16 @@
 7. Mosaic HIL.
 8. Polar Alignment HIL.
 9. Full supervised night/session qualification.
+
+## Мобільний клієнт розпочато достроково (source scaffold)
+
+OAL 1.0 mobile/touch track уже стартував, але межа поточного 0.3 Beta від цього не змінюється. У `mobile/` є перший функціональний thin-client vertical slice:
+
+- Android: Qt 6.10 / Qt Quick Controls, окремий CMake target для APK/AAB;
+- Sailfish OS: Qt 5.6-compatible / Sailfish Silica, qmake + RPM target;
+- shared C++ client у Qt-5.6-compatible підмножині: HTTP state/commands, `/events`, OALV `/video`, Live View/SER, mount STOP/manual/tracking і focuser controls.
+
+Поки це **source/static**, доки не виконані Android/Sailfish SDK builds та device/emulator HIL. Mobile work не є blocker для 0.3 Beta. Див. `docs/uk/MOBILE_CLIENTS.md`.
 
 Smart Telescope UX лишається scope OAL 1.0, а не найближчої Beta.
 

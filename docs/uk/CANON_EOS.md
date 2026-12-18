@@ -74,3 +74,16 @@ The EDSDK backend registers the per-camera state-event handler. `kEdsStateEvent_
 
 Windows Canon EDSDK configuration тепер трактує import library і runtime як одну SDK/ABI pair. `EDSDK_64/Library/EDSDK.lib` спарюється з sibling `EDSDK_64/Dll`; PE-machine validation відхиляє parallel I386 runtime tree. Fresh configure/build PASS зі staged двома AMD64 Canon runtime DLL. Залишився node-registry runtime load `oal.canon` без Win32 error 193, а далі normal Canon exposure/reconnect regression.
 
+## Hardening state machine EVF для EOS 550D — 2026-10-06
+
+Windows HIL показав, що перша EVF-реалізація була надто оптимістичною для EOS 550D: `Evf_OutputDevice=PC` міг успішно встановитися раніше, ніж камера реально починала віддавати EVF-кадри, а `camera.liveStop` міг чекати за `camera.liveFrame`, який утримував той самий operation mutex. Крім того, при PC-only EVF фізичне керування камерою виглядало заблокованим.
+
+Canon Live View state machine тепер:
+
+- зберігає попередні `kEdsPropID_Evf_OutputDevice` і `kEdsPropID_Evf_Mode`;
+- вмикає EVF **TFT + PC** для сумісності зі старими EOS і щоб не потрапляти в PC-only UI-lock behaviour;
+- вважає старт успішним лише після реального успішного `EdsDownloadEvfImage()`;
+- виставляє асинхронний `liveStopRequested` **до** очікування EDSDK operation mutex, тому pending EVF frame wait може завершитися й пропустити Stop;
+- відновлює і попередній EVF output, і попередній EVF mode при Stop/disconnect/cleanup.
+
+OAL, як і раніше, **не запускає запис відеофайлу Canon** і не імітує Live View повторними still-capture. Post-fix HIL EOS 550D ще pending. Див. `evidence/hil/canon_evf_2026-10-06/`.

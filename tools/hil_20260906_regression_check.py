@@ -17,8 +17,8 @@ need('src/backends/synscan_network_mount.cpp',
      'confirmedStopAxis',
      'running&&!gotoMode',
      'desiredRate1=a1==0?0:rate',
-     'confirmedStopAxis(1,650',
-     'confirmedStopAxis(2,650')
+     'sendEmergencyStopAxisBurst(axis,6,nullptr)',
+     'confirmedStopAxis(axis,420')
 need('src/gui/main_window.cpp',
      'Invert Axis 1 mapping / tracking direction',
      'Invert Axis 2 mapping',

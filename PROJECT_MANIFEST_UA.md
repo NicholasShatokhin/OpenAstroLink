@@ -1,3 +1,9 @@
+> **Canon EOS 550D EVF repeated-restart HIL (2026-10-06; post-fix retest pending):** фізичний EVF/JPEG Live View підтверджено, перші цикли Start/Stop пройшли, але наступний restart завис: GUI отримував повторні HTTP timeout, а камера лишилась у Live View до power-cycle. Source analysis виявив, що `camera.liveStop` міг стояти за normal per-device loader lane, який утримував `camera.liveFrame`, а transient `DEVICE_BUSY`/`OBJECT_NOTREADY` під час EVF restore міг призвести до втрати збереженого pre-Live-View state. Source тепер дає Canon `camera.liveStop` lock-bypassing phase-1 path, викликає його одразу з operation cancellation, використовує timed camera operation mutex, робить retry+readback verification для `Evf_OutputDevice`/`Evf_Mode`, не забуває stale cleanup state при помилці, не дозволяє новий Live View до очищення попереднього state, а in-flight frame сам завершує cleanup після stop flag. Це поки **source-qualified only**; перед release потрібні 10 послідовних Start/Stop, потім 20–30 хв EVF + Stop + still capture + USB reconnect.
+
+> **Мобільний Qt/QML v0.1 scaffold (2026-09-28):** у `mobile/` додані Android Qt 6.10 та Sailfish Qt 5.6-compatible клієнти зі спільним Qt-5.6-compatible OAL HTTP/events/OALV client. У source реалізовані Connect, Dashboard, main Live View/SER telemetry, mount STOP/manual/tracking і focuser controls. Mobile SDK builds/device HIL та Android WebRTC ще pending; межу 0.3 Beta це не змінює.
+
+> **Visual observation/current-sky source delta (2026-09-26):** у source реалізовано F11 Projector mode, latest-only GUI presentation/FPS telemetry, live sky з Місяцем/планетами, wired/native Image Lock із core-owned timed nudges, Moon/planet autofocus і explicit SER path UX. Image Lock для `synscan-wifi` safety-gated до STOP HIL; geometry v9 не змінювалась. Fresh Windows build/HIL pending. Див. `docs/uk/VISUAL_OBSERVATION_IMAGE_LOCK.md`.
+
 > **Bright-region hotfix / UVC HIL (2026-09-21):** integrated Windows OpenCV/UVC Main Live View підтверджено. Finder regression `(4,4)` був unsigned-maximum bug і виправлений reusable detector та C++/Python regression guards. Поточна source/static matrix: **94/94 PASS**; post-fix visual HIL — **PASS**, marker стоїть на домінуючій лампі (`x≈232,y≈24`).
 
 > **v0.2.10.61-buildfix4 Windows/UI qualification update (2026-09-21):** поточний repository тепер проходить fresh Windows x64 build з Qt 6.10 і Visual Studio 2026/MSVC 19.51 після Qt-discovery, header-contract, ZWO EAF import-ABI та Scheduler link fixes. Перебудований OpenAstroSuite запускається; надані скриншоти класу 1920×1080 підтверджують Adaptive Desktop shell для Devices, Live/Finder, Capture/Solve, Mount & Guide, Focus, Alignment, Scheduler, Operations, OAL Server і Profile. Довгі Context-панелі прокручуються всередині панелі, а головне вікно вміщується на поточному дисплеї. Отже v0.2.10.61-buildfix4 тепер **fresh-Windows-build-qualified і current-display UI-HIL-positive**. Ширша матриця resolution/DPI/persistence та physical-device workflow HIL ще pending. Static regression лишається **91/91 PASS**.
@@ -508,5 +514,9 @@ Hard-recovery Canon повинен ініціалізувати EDSDK на до�
 - Geometry, splitter, dock/panel visibility, current context/workspace і layout mode зберігаються через QSettings.
 - Node/API/capture/WebRTC/Scheduler semantics та frozen mount geometry v9 не змінювалися.
 - Qualification: 91/91 static regression scripts PASS; fresh Windows build PASS; current-display Adaptive Desktop UI HIL PASS; multi-resolution/DPI/persistence matrix pending.
+- Canon EDSDK EVF Live View source path: `camera.liveStart/liveFrame/liveStop` через EVF-to-PC JPEG, shutter-safe, movie recording не потрібен; EOS 550D HIL pending.
+- Sky Map default orientation: observer-looking-up / Stellarium convention (E ліворуч, W праворуч), із persisted map-view toggle.
 
-
+## Follow-up Canon EOS 550D EVF (2026-10-06)
+- `tools/canon_evf_550d_state_machine_check.py` — regression guard для TFT+PC startup, перевірки реального кадру, interruptible Stop та відновлення EVF state.
+- `evidence/hil/canon_evf_2026-10-06/` — physical HIL observation та наданий GUI evidence.

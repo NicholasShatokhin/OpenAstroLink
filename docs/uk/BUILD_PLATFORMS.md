@@ -312,3 +312,5 @@ Jammy надає лише Qt 6.2.4. Встановлення додаткови�
 
 Current `my-windows-observatory` MSVC/Ninja path fresh-build qualified з WebRTC. Native dependency record імпортується в raw CMake preset; libdatachannel runtime DLL stage-яться автоматично; ZWO EAF використовує DLL import library; Canon EDSDK жорстко спарює AMD64 import library з sibling `EDSDK_64/Dll` після PE-machine validation. Build доходить до final link `OpenAstroSuite.exe`. Найближчий runtime retest — load `oal.canon` і `oal.zwo.eaf` із corrected buildfix9 tree.
 
+### Захист від підміни MSVC linker
+Windows wrapper явно знаходить `link.exe` в активному Visual C++ toolset і передає його як `CMAKE_LINKER`. GNU binutils hints, успадковані від Strawberry Perl/MinGW/MSYS, ігноруються для цього MSVC build. Якщо в існуючому `CMakeCache.txt` закешовано GNU `ld.exe`, wrapper видаляє забруднений cache перед повторною конфігурацією.

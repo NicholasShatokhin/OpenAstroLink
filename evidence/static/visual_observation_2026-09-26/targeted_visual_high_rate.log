@@ -1,0 +1,69 @@
+PASS: projector Live View control
+PASS: latest-frame GUI presenter cadence
+PASS: latest-only presentation slot
+PASS: capture/preview/present FPS telemetry
+PASS: single live preview signal
+PASS: local live path no duplicate science-frame signal
+PASS: remote live path no duplicate GUI signal
+PASS: live current-sky label
+PASS: Moon ephemeris object
+PASS: planet ephemeris objects
+PASS: Moon Sky Map GOTO selects lunar tracking
+PASS: explicit Stellarium Moon tracking shortcut
+PASS: Image Lock UI
+PASS: image-to-mount calibration
+PASS: Wi-Fi closed-loop safety gate
+PASS: Moon/planet dedicated autofocus metric
+PASS: Moon/planet pre-sweep auto-meter
+PASS: SER final path/status
+PASS: SER folder UX
+PASS: localhost/remote-node local SER path detection
+PASS: Stellarium GOTO auto-enables tracking when off
+Visual observation/current-sky hardening: 21/21 checks passed
+---
+visual_observation_runtime_check: PASS (projector/latest-frame FPS/Image Lock/SER/live sky/Moon AF/tracking guards present)
+---
+PASS: current release version
+PASS: OpenAPI high-rate capture limit
+PASS: OpenAPI independent preview limit
+PASS: streaming architecture documentation
+PASS: release note
+PASS: capture rate independently unlimited by default
+PASS: preview defaults to 60 FPS
+PASS: high-rate 8-bit live default
+PASS: preview downscale independent from acquisition
+PASS: guide Live View API
+PASS: independent guide-camera resource operation
+PASS: preview processing off acquisition thread
+PASS: droppable latest preview work
+PASS: raw SER write in acquisition path
+PASS: record-drop plus final cancelled-operation qualification telemetry
+PASS: binary OALV video framing
+PASS: dedicated /video WebSocket path
+PASS: events isolated from video clients
+PASS: JPEG encoding off event-loop thread
+PASS: binary WebSocket video delivery
+PASS: dedicated remote event WebSocket
+PASS: dedicated remote video WebSocket
+PASS: remote binary video receiver
+PASS: OALV binary decoder
+PASS: main/guide live REST roles
+PASS: dual camera alignment view
+PASS: live bit-depth control
+PASS: preview bandwidth control
+PASS: QHY reusable live buffer
+PASS: QHY high-rate transfer-bit selection
+PASS: ASI reusable live buffer
+PASS: ASI live bit-depth selection
+PASS: native frame avoids second full-frame clone
+PASS: planetary tracking analysis decimated from raw record rate
+PASS: planetary preview uses droppable OALV path
+PASS: old 30 FPS clamp removed
+PASS: stale QHY 30 FPS capability removed
+PASS: OALV preserves source preview width separately
+PASS: OALV width describes encoded JPEG payload
+PASS: remote OALV JPEG decoded once
+PASS: remote OALV avoids second JPEG decode
+PASS: same native camera cannot occupy both Dual Live roles
+PASS: QHY per-frame mem-length query removed from steady state
+High-rate / Dual Live: 43/43 checks passed

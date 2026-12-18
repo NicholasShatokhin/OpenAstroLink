@@ -98,4 +98,14 @@ Current v0.2.10.61 static evidence: **91/91 repository regression scripts PASS**
 
 Старий Windows compilation blocker закритий. Supervised `0.3 Beta` тепер блокує переважно **runtime/HIL qualification**, а не відсутність базового core implementation. Повний список — `uk/CURRENT_CHECKLIST.md`, порядок робіт — `uk/ROADMAP_P0_P1_IMPLEMENTATION.md`.
 
+## Мобільний клієнт розпочато достроково (source scaffold)
+
+OAL 1.0 mobile/touch track уже стартував, але межа поточного 0.3 Beta від цього не змінюється. У `mobile/` є перший функціональний thin-client vertical slice:
+
+- Android: Qt 6.10 / Qt Quick Controls, окремий CMake target для APK/AAB;
+- Sailfish OS: Qt 5.6-compatible / Sailfish Silica, qmake + RPM target;
+- shared C++ client у Qt-5.6-compatible підмножині: HTTP state/commands, `/events`, OALV `/video`, Live View/SER, mount STOP/manual/tracking і focuser controls.
+
+Поки це **source/static**, доки не виконані Android/Sailfish SDK builds та device/emulator HIL. Mobile work не є blocker для 0.3 Beta. Див. `docs/uk/MOBILE_CLIENTS.md`.
+
 Smart Telescope UX лишається scope OAL 1.0.

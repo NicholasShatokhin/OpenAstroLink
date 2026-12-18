@@ -26,7 +26,7 @@ checks={
  'manual focus jog': 'Manual focus jog' in gui and 'Manual focuser STOP' in gui and 'focusJogStep_' in gh,
  'scene native-scale metric': 'sceneFocusScore' in af and 'gray.convertTo(f, CV_32F, 1.0 / 65535.0)' in af,
  'scene flat curve guard': 'Scene focus peak was not bracketed' in af and 'starting focus position %1 restored' in af,
- 'scene fine cannot replace stronger coarse': 'candidate->score > chosen.score * 1.005' in af and 'candidate->score>best->score*0.25' not in af,
+ 'scene fine/micro refinement can replace coarse': 'const int sceneMicroStep' in af and 'chosen = *candidate' in af,
  'horizontal conversion API': all(x in eqh for x in ('HorizontalCoord','equatorialToHorizontal','horizontalToEquatorial','localSiderealTimeDeg')),
  'galactic conversion API': all(x in eqh for x in ('GalacticCoord','equatorialToGalactic','galacticToEquatorial')),
  'coordinate transforms implemented': all(x in eqc for x in ('equatorialToHorizontal','horizontalToEquatorial','equatorialToGalactic','galacticToEquatorial')),
